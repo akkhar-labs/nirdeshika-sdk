@@ -1,0 +1,3 @@
+/media/rahathasan/ubuntu-dev1/Dev/Akkhar-Labs/Projects/nirdeshika-sdk/build/CMakeFiles/nirdeshika.dir
+/media/rahathasan/ubuntu-dev1/Dev/Akkhar-Labs/Projects/nirdeshika-sdk/build/CMakeFiles/edit_cache.dir
+/media/rahathasan/ubuntu-dev1/Dev/Akkhar-Labs/Projects/nirdeshika-sdk/build/CMakeFiles/rebuild_cache.dir

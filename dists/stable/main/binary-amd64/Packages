@@ -1,0 +1,19 @@
+Package: nirdeshika-sdk
+Version: 1.0.0
+Architecture: amd64
+Maintainer: Rahat Hasan <rahathasan5773@gmail.com>
+Installed-Size: 100
+Depends: libc6
+Filename: pool/main/nirdeshika-sdk_1.0.0_amd64.deb
+Size: 7476
+MD5sum: c40064d274cf0c05273bfaa339796ffe
+SHA1: 45f7137fa11534665788abcc2a083ca62377795c
+SHA256: c5254b3adabc4d0ca1588954b6f62b43bf8fefc4dce438ed07c636dbda0c49bc
+Section: devel
+Priority: optional
+Homepage: https://github.com/akkhar-labs
+Description: Nirdeshika-SDK - Bengali Computing Toolchain
+ Assemble and simulate Bengali assembly programs with one command.
+ Nirdeshika-16 ISA, Boyon assembler, Shimu simulator integration.
+
+dpkg-scanpackages: info: Wrote 1 entries to output Packages file.

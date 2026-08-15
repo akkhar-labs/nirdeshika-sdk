@@ -1,0 +1,1 @@
+/usr/bin/cc CMakeFiles/nirdeshika.dir/src/main.c.o CMakeFiles/nirdeshika.dir/src/detector.c.o CMakeFiles/nirdeshika.dir/src/installer.c.o CMakeFiles/nirdeshika.dir/src/pipeline.c.o -o nirdeshika 
