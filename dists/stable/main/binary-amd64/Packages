@@ -16,4 +16,3 @@ Description: Nirdeshika-SDK - Bengali Computing Toolchain
  Assemble and simulate Bengali assembly programs with one command.
  Nirdeshika-16 ISA, Boyon assembler, Shimu simulator integration.
 
-dpkg-scanpackages: info: Wrote 1 entries to output Packages file.
