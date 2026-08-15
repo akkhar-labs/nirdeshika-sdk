@@ -62,6 +62,11 @@ nirdeshika -c আমার_প্রোগ্রাম.বয়ন
 
 # সাহায্য লাগলে:
 nirdeshika --help
+nirdeshika -h
+
+# ভার্সন দেখতে:
+nirdeshika --version
+nirdeshika -v
 ```
 
 ## পর্দার আড়ালে যা ঘটে

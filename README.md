@@ -63,9 +63,11 @@ nirdeshika -c program.বয়ন
 
 # Display help
 nirdeshika --help
+nirdeshika -h
 
 # Display version
 nirdeshika --version
+nirdeshika -v
 ```
 
 ## Pipeline Overview

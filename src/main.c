@@ -146,6 +146,12 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    if (!compute) {
+        printf("[ERROR] The --compute (or -c) flag is required to run the pipeline.\n");
+        print_usage(argv[0]);
+        return 1;
+    }
+
     char sdk_root[PATH_MAX];
     resolve_sdk_root(argv[0], sdk_root, sizeof(sdk_root));
 
