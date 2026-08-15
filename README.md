@@ -6,10 +6,9 @@ This repository hosts the **Nirdeshika-SDK** package for Debian/Ubuntu systems (
 
 ```bash
 # Add the repository to your sources list
-echo "deb [trusted=yes] file:///path/to/apt-repo stable main" | sudo tee /etc/apt/sources.list.d/nirdeshika-sdk.list
+echo "deb [trusted=yes] https://akkhar-labs.github.io/nirdeshika-sdk/ stable main" | sudo tee /etc/apt/sources.list.d/nirdeshika-sdk.list
 ```
 
-> Replace `/path/to/apt-repo` with the absolute path to this directory.
 > Remove `[trusted=yes]` and set up GPG signing for production use.
 
 ## Installing Nirdeshika-SDK
