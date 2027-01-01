@@ -1,0 +1,30 @@
+name: npm package
+
+on:
+  push:
+    paths: ["npm/**", ".github/workflows/npm.yml"]
+  pull_request:
+    paths: ["npm/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [18, 24]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: npm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+      - run: npm install -g .
+      - run: nirdeshika --demo

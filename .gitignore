@@ -13,3 +13,5 @@ nirdeshika-sdk_1.0.0_amd64/
 *.ব
 সিমুলেটর_ফলাফল.txt
 ডিবাগ_লগ.txt
+*.tgz
+node_modules/

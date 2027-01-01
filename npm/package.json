@@ -1,0 +1,23 @@
+{
+  "name": "nirdeshika",
+  "version": "1.0.1",
+  "description": "Write and run Bengali assembly programs for the Nirdeshika-16 CPU. Works on Windows, macOS and Linux.",
+  "keywords": ["bengali", "bangla", "assembly", "assembler", "simulator", "cpu", "isa", "nirdeshika", "webassembly"],
+  "homepage": "https://github.com/Akkhar-Labs/nirdeshika-sdk#readme",
+  "bugs": "https://github.com/Akkhar-Labs/nirdeshika-sdk/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Akkhar-Labs/nirdeshika-sdk.git",
+    "directory": "npm"
+  },
+  "license": "GPL-3.0-only",
+  "author": "Rahat Hasan <rahatarch@akkharlabs.com>",
+  "main": "lib/index.js",
+  "bin": { "nirdeshika": "bin/nirdeshika.js" },
+  "files": ["bin", "lib", "examples"],
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "sh build-wasm.sh",
+    "test": "node --test test/test.js"
+  }
+}
