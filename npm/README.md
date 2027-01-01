@@ -72,4 +72,4 @@ Many Windows terminals do not show Bengali correctly, so on Windows the report a
 
 GPL-3.0. Made by Rahat Hasan, Akkhar-Labs.
 
-The report page embeds the Noto Sans Bengali, Noto Serif Bengali, IBM Plex and Source Serif 4 fonts, which are licensed under the SIL Open Font License 1.1 (see `assets/fonts/OFL.txt`).
+The report page and MatrikaOS embed the Noto Sans Bengali, Noto Serif Bengali, Tiro Bangla (digits only), IBM Plex and Source Serif 4 fonts, which are licensed under the SIL Open Font License 1.1 (see `assets/fonts/OFL.txt`).

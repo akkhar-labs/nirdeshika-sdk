@@ -8,6 +8,19 @@ const path = require('path');
 const { parseReport, fonts, logo, esc } = require('./html-report.js');
 
 const read = (file) => fs.readFileSync(path.join(__dirname, file), 'utf8');
+
+// Two faces only MatrikaOS uses: a heavier weight for window titles, and Tiro Bangla's
+// printed-book digits for the answer (subset to ০-৯, about 4 KB).
+function osFonts() {
+  const face = (family, weight, file, range) => {
+    try {
+      const data = fs.readFileSync(path.join(__dirname, '..', 'assets', 'fonts', file)).toString('base64');
+      return `@font-face{font-family:"${family}";font-style:normal;font-display:swap;font-weight:${weight};src:url(data:font/woff2;base64,${data}) format("woff2");${range ? `unicode-range:${range};` : ''}}`;
+    } catch { return ''; }
+  };
+  return face('Noto Sans Bengali', 600, 'noto-sans-bengali-bengali-600-normal.woff2', 'U+0951-0952,U+0964-0965,U+0980-09FE,U+200C-200D,U+25CC') +
+    face('Tiro Bangla Digits', 400, 'tiro-bangla-digits-400.woff2', 'U+09E6-09EF,U+0020,U+002B,U+002D,U+2212');
+}
 const EXAMPLES_DIR = path.join(__dirname, '..', 'examples');
 
 // Extra examples, from the programs shipped with Boyon (as on akkharlabs.com).
@@ -27,15 +40,6 @@ function examples() {
   } catch { /* no examples folder */ }
   for (const e of EXTRA_EXAMPLES) if (!out.some((x) => x.name === e.name)) out.push({ ...e, example: true });
   return out;
-}
-
-// A faint pattern of Bengali letters for the wallpaper.
-function pattern() {
-  const letters = ['অ', 'ক', 'খ', '১৬', 'ষ', 'ম'];
-  const spots = [[20, 40], [130, 30], [70, 110], [180, 120], [30, 190], [140, 200]];
-  const text = spots.map(([x, y], i) => `<text x="${x}" y="${y}" font-size="22" font-family="serif" fill="currentColor" opacity=".9">${letters[i]}</text>`).join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" style="color:#5a7a68;opacity:.09">${text}</svg>`;
-  return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
 }
 
 /**
@@ -67,7 +71,7 @@ function renderOsHtml({ source = null, fileName = null, report = '', ok = true, 
 <meta name="generator" content="nirdeshika-sdk ${esc(version)}">
 <title>মাতৃকা ওএস${program ? ` · ${esc(program.name)}` : ''}</title>
 <style>${fonts()}
-:root{--pattern:${pattern()}}
+${osFonts()}
 ${read('matrika.css')}</style>
 </head>
 <body>
@@ -86,7 +90,6 @@ ${read('matrika.css')}</style>
   <span id="appname" class="app">ডেস্কটপ</span>
   <span class="sp"></span>
   <span class="pill" title="এটি একটি পূর্বরূপ, আসল অপারেটিং সিস্টেম নয়">পূর্বরূপ</span>
-  <span class="pill hide-s">নির্দেশিকা-১৬</span>
   <button id="theme" class="icon-btn" type="button" aria-label="থিম বদলান"></button>
   <span id="clock"></span>
 </header>
@@ -97,7 +100,6 @@ ${read('matrika.css')}</style>
 </div>
 
 <main id="desktop" aria-label="ডেস্কটপ">
-  <div class="brandmark" aria-hidden="true"><b>মাতৃকা</b><span>নিজের বর্ণমালায়, যন্ত্রের যুক্তি</span></div>
 </main>
 
 <nav id="dock" aria-label="অ্যাপ"></nav>

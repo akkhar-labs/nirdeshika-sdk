@@ -66,11 +66,11 @@
 
   function defineApp(id, def) {
     apps[id] = def;
-    const b = h(`<button type="button" data-app="${id}" aria-label="${esc(def.title)}"><span class="tile t-${id}">${svg(def.icon)}</span><span class="tip">${esc(def.title)}</span></button>`);
+    const b = h(`<button type="button" data-app="${id}" title="${esc(def.title)}"><span class="tile">${svg(def.icon)}</span><span class="tip">${esc(def.short || def.title)}</span></button>`);
     b.addEventListener('click', () => toggle(id));
     if (def.dockSep) dock.append(h('<span class="sep"></span>'));
     dock.append(b);
-    const l = h(`<button type="button"><span class="tile t-${id}">${svg(def.icon)}</span><span><b>${esc(def.title)}</b><small>${esc(def.hint)}</small></span></button>`);
+    const l = h(`<button type="button"><span class="tile">${svg(def.icon)}</span><span><b>${esc(def.title)}</b><small>${esc(def.hint)}</small></span></button>`);
     l.addEventListener('click', () => { closeLauncher(); open(id); });
     $('#launcher-apps').append(l);
   }
@@ -78,7 +78,7 @@
   function build(id) {
     const def = apps[id];
     const w = h(`<section class="win" id="win-${id}" role="dialog" aria-label="${esc(def.title)}" hidden>
-      <div class="bar"><span class="tile t-${id}">${svg(def.icon)}</span><span class="title">${esc(def.title)}</span>
+      <div class="bar"><span class="tile">${svg(def.icon)}</span><span class="title">${esc(def.title)}</span>
         <div class="ctl"><button type="button" class="min" aria-label="ছোট করুন">${svg('min')}</button><button type="button" class="mx" aria-label="বড় করুন">${svg('max')}</button><button type="button" class="close" aria-label="বন্ধ করুন">${svg('close')}</button></div></div>
       <div class="content"></div><div class="grip" aria-hidden="true"></div></section>`);
     desktop.append(w);
@@ -96,7 +96,7 @@
       bar.setPointerCapture(e.pointerId);
       const move = (ev) => {
         w.style.left = Math.min(innerWidth - 80, Math.max(80 - w.offsetWidth, ev.clientX - dx)) + 'px';
-        w.style.top = Math.min(innerHeight - 120, Math.max(34, ev.clientY - dy)) + 'px';
+        w.style.top = Math.min(innerHeight - 180, Math.max(0, ev.clientY - dy)) + 'px';
       };
       const up = () => { bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); w.dataset.placed = 'user'; saveLayout(); };
       bar.addEventListener('pointermove', move); bar.addEventListener('pointerup', up);
@@ -115,7 +115,7 @@
 
   function layout(id) {
     // Until the tab has a real size, lay out for a typical laptop screen.
-    const [vw, vh] = sized() ? viewport() : [1280, 800]; const W = vw; const H = vh - 34 - 86; const g = 14; const top = 34 + g;
+    const [vw, vh] = sized() ? viewport() : [1280, 800]; const W = vw; const H = vh - 32 - 48; const g = 14; const top = g;
     const left = Math.max(g, Math.round((W - Math.min(W - 2 * g, 1500)) / 2));
     const span = Math.min(W - 2 * g, 1500);
     const colA = Math.round(span * 0.54); const colB = span - colA - g;
@@ -127,7 +127,7 @@
       mem: [left + colA + g + 24, top + 80, Math.max(360, colB - 24), Math.min(420, H - 100)],
       files: [left + 40, top + 40, 380, Math.min(520, H - 60)],
       ref: [left + Math.round(span * 0.18), top + 30, Math.min(760, span - 40), Math.min(640, H - 40)],
-      about: [W / 2 - 240, top + 60, 480, Math.min(470, H - 80)],
+      about: [W / 2 - 260, top + 40, 520, Math.min(600, H - 60)],
     };
     return rects[id] || [left + 60, top + 60, 520, 420];
   }
@@ -183,7 +183,7 @@
     if (best) focus(best); else $('#appname').textContent = 'ডেস্কটপ';
   }
   function syncDock() {
-    $$('#dock button[data-app]').forEach((b) => { const w = apps[b.dataset.app].win; b.classList.toggle('running', !!w && !w.hidden); });
+    $$('#dock button[data-app]').forEach((b) => { const w = apps[b.dataset.app].win; b.classList.toggle('running', !!w && !w.hidden); b.classList.toggle('front', !!w && !w.hidden && active === b.dataset.app); });
   }
 
   /* ------------------------------------------------------------ toasts */
@@ -405,18 +405,21 @@
     if (!m) return '';
     const outs = m.outputs;
     const shown = outs.slice(-12);
-    const tiles = shown.map((o) => `<div class="out"><span class="v">${bn(o.value)}</span><span class="l">সাময়িক-${bn(o.reg)}</span></div>`).join('');
-    const more = outs.length > shown.length ? `<div class="out more"><span class="v">+${bn(outs.length - shown.length)}</span><span class="l">আগের আউটপুট</span></div>` : '';
+    // Name the register once when every value came from the same one.
+    const one = outs.length && outs.every((o) => o.reg === outs[0].reg);
+    const tiles = shown.map((o) => `<div class="out"><span class="v">${bn(o.value)}</span>${one ? '' : `<span class="l">সাময়িক-${bn(o.reg)}</span>`}</div>`).join('');
+    const src = one ? `<p class="src">সাময়িক-${bn(outs[0].reg)} থেকে দেখানো</p>` : '';
+    const more = outs.length > shown.length ? `<div class="out more"><span class="v">+${bn(outs.length - shown.length)}</span><span class="l">আগের মান</span></div>` : '';
     let state; let cls;
-    if (m.halted && m.error) { state = `✗ থেমে গেছে: ${esc(m.error)}`; cls = 'fail'; }
-    else if (m.halted) { state = '✓ সফল · প্রোগ্রাম শেষ হয়েছে'; cls = 'ok'; }
+    if (m.halted && m.error) { state = `প্রোগ্রাম থেমে গেছে: ${esc(m.error)}`; cls = 'fail'; }
+    else if (m.halted) { state = 'প্রোগ্রাম সফলভাবে শেষ হয়েছে'; cls = 'ok'; }
     else if (isPlaying()) { state = 'চলছে…'; cls = 'run'; }
-    else if (m.steps) { state = 'থেমে আছে · এক ধাপ বা চালান চাপুন'; cls = 'run'; }
-    else { state = 'চালান চাপলে ফলাফল এখানে দেখাবে'; cls = 'idle'; }
+    else if (m.steps) { state = 'থেমে আছে। চালিয়ে যেতে এক ধাপ বা চালান চাপুন'; cls = 'run'; }
+    else { state = 'চালান চাপলে উত্তর এখানে দেখাবে'; cls = 'idle'; }
     const none = !outs.length
-      ? `<p class="none">${m.halted ? 'কোনো আউটপুট নেই। কোনো মান দেখাতে প্রোগ্রামে <code>প্রদর্শন সাময়িক-১</code> লিখুন।' : 'এখনো কোনো আউটপুট নেই'}</p>`
+      ? `<p class="none">${m.halted ? 'প্রোগ্রাম কিছু দেখায়নি। কোনো মান দেখাতে <code>প্রদর্শন সাময়িক-১</code> লিখুন।' : 'এখনো কিছু দেখানো হয়নি'}</p>`
       : '';
-    return `<div class="result ${cls}${big ? ' big' : ''}"><div class="rh"><b>ফলাফল</b><span>${state}</span></div>${none}${outs.length ? `<div class="outs">${more}${tiles}</div>` : ''}</div>`;
+    return `<div class="result ${cls}${big ? ' big' : ''}"><div class="rh"><b>ফলাফল</b><span>${state}</span></div>${none}${outs.length ? `<div class="outs">${more}${tiles}</div>${src}` : ''}</div>`;
   }
 
   /* ------------------------------------------------------------ app: cpu */
@@ -460,17 +463,17 @@
         now.className = 'now' + (m.halted ? (m.error ? ' fail' : ' stop') : '');
         const label = m.halted ? (m.error ? `থেমে গেছে: ${m.error}` : 'প্রোগ্রাম শেষ (থামো)') : (m.steps ? 'পরবর্তী নির্দেশ' : 'প্রথম নির্দেশ');
         const args = (op === 15 || op === 0) ? '' : (op === 12 || op === 13) ? `ঠিকানা ${bn(v)}` : (op === 14 || op === 11) ? `সাময়িক-${bn(r)}` : `সাময়িক-${bn(r)}, ${bn(v)}`;
-        now.innerHTML = `<div class="k">${esc(label)} · ঠিকানা ${bn(shownAt)}</div>
+        now.innerHTML = `<div class="k">${esc(label)}, ঠিকানা ${bn(shownAt)}</div>
           <div class="m">${esc(C.NAMES[op])}${args ? `<span>${esc(args)}</span>` : ''}</div>
           <div class="bits"><span class="o"><small>অপকোড</small>${bits(op, 4)}</span><span class="r"><small>সাময়িক</small>${bits(r, 4)}</span><span class="v"><small>মান</small>${bits(v, 8)}</span><span><small>অক্ষর-হেক্স</small>${nib(w, 4)}</span></div>`;
         const regs = $('[data-regs]', body);
         regs.innerHTML = Array.from(m.regs).map((val, i) => {
-          const tag = i === C.REG_PC ? ' · ন-নি' : i === C.REG_FLAGS ? ' · অ-সা' : i === C.REG_SP ? ' · শ-নি' : '';
+          const tag = i === C.REG_PC ? ' (ন-নি)' : i === C.REG_FLAGS ? ' (অ-সা)' : i === C.REG_SP ? ' (শ-নি)' : '';
           return `<div class="reg${val ? ' nz' : ''}${i === m.lastWrite ? ' hot' : ''}" title="দশমিক ${bn(val)}"><span class="n">সাময়িক-${bn(i)}${tag}</span><span class="h">${C.akkharHex(val)}</span>${val && i !== C.REG_PC && i !== C.REG_FLAGS ? `<span class="d">${bn(val)}</span>` : ''}</div>`;
         }).join('');
         $('[data-fz]', body).classList.toggle('on', !!(m.regs[C.REG_FLAGS] & 1));
         $('[data-fo]', body).classList.toggle('on', !!(m.regs[C.REG_FLAGS] & 2));
-        $('[data-stat]', body).textContent = `${program ? program.name + ' · ' : ''}${bn(m.steps)}টি নির্দেশ চালানো হয়েছে · আউটপুট ${bn(m.outputs.length)}টি`;
+        $('[data-stat]', body).textContent = `${program ? program.name + ': ' : ''}${bn(m.steps)}টি নির্দেশ চালানো হয়েছে, ${bn(m.outputs.length)}টি মান দেখানো হয়েছে`;
         const pb = $('[data-play]', body);
         pb.innerHTML = isPlaying() ? `${svg('pause')}থামান` : m.halted ? `${svg('reset')}আবার চালান` : `${svg('play')}চালান`;
         const ver = $('[data-verify]', body);
@@ -478,7 +481,7 @@
         if (m.halted && D.program && D.program.shimu && program && program.name === D.program.name && program.source === D.program.source) {
           const same = D.program.shimu.every((x, i) => x === C.akkharHex(m.regs[i]));
           ver.hidden = false; ver.className = 'chip verify ' + (same ? 'ok' : 'bad');
-          ver.textContent = same ? '✓ শিমুর সাথে মিলেছে' : '✗ শিমুর প্রতিবেদনের সাথে মেলেনি';
+          ver.textContent = same ? 'শিমুর সাথে হুবহু মিলেছে' : 'শিমুর প্রতিবেদনের সাথে মেলেনি';
           ver.title = same ? 'চূড়ান্ত মান আসল শিমু সিমুলেটরের প্রতিবেদনের সাথে হুবহু মিলেছে' : 'শিমুর প্রতিবেদনই সঠিক: সিমুলেটর_ফলাফল.html দেখুন';
         }
       }
@@ -505,8 +508,8 @@
     if (!['load', 'step', 'halt', 'state', 'print', 'file'].includes(ev.type)) return;
     if (ev.type === 'halt' && machine) {
       const outs = machine.outputs;
-      if (machine.error) toast(`থেমে গেছে: ${machine.error}`, 'err');
-      else toast(outs.length ? `ফলাফল: ${outs.slice(-6).map((o) => bn(o.value)).join(', ')}` : 'প্রোগ্রাম শেষ · কোনো আউটপুট নেই');
+      if (machine.error) toast(`প্রোগ্রাম থেমে গেছে: ${machine.error}`, 'err');
+      else toast(outs.length ? `উত্তর: ${outs.slice(-6).map((o) => bn(o.value)).join(', ')}` : 'প্রোগ্রাম শেষ হয়েছে, কিছু দেখায়নি');
     }
     const mine = machine && program && program.name === current;
     if (!mine || (!machine.steps && !machine.halted)) { bar.hidden = true; bar.classList.remove('stale'); return; }
@@ -603,7 +606,7 @@
       $('[data-new]', root).addEventListener('click', newFile);
       syncFiles = () => {
         const all = Array.from(files.values());
-        const row = (f) => `<div class="file${f.name === current ? ' cur' : ''}" role="button" tabindex="0" data-name="${esc(f.name)}"><span class="ic">.ব</span><span class="nm"><b>${esc(f.name)}</b><small>${bn(f.content.split('\n').length)} লাইন${f.example && f.content !== f.original ? ' · পরিবর্তিত' : ''}</small></span>${f.example ? (f.content !== f.original ? `<button class="del" type="button" data-restore="${esc(f.name)}" title="আগের অবস্থায় ফেরান">↺</button>` : '') : `<button class="del" type="button" data-del="${esc(f.name)}" title="মুছে ফেলুন">×</button>`}</div>`;
+        const row = (f) => `<div class="file${f.name === current ? ' cur' : ''}" role="button" tabindex="0" data-name="${esc(f.name)}"><span class="ic">.ব</span><span class="nm"><b>${esc(f.name)}</b><small>${bn(f.content.split('\n').length)} লাইন${f.example && f.content !== f.original ? ', পরিবর্তিত' : ''}</small></span>${f.example ? (f.content !== f.original ? `<button class="del" type="button" data-restore="${esc(f.name)}" title="আগের অবস্থায় ফেরান">↺</button>` : '') : `<button class="del" type="button" data-del="${esc(f.name)}" title="মুছে ফেলুন">×</button>`}</div>`;
         const mine = all.filter((f) => !f.example); const ex = all.filter((f) => f.example);
         list.innerHTML = (mine.length ? `<div class="group">আমার ফাইল</div>${mine.map(row).join('')}` : '') + `<div class="group">উদাহরণ</div>${ex.map(row).join('')}`;
       };
@@ -689,15 +692,15 @@
 
   /* ------------------------------------------------------------ app: about */
   defineApp('about', {
-    title: 'মাতৃকা সম্পর্কে', icon: 'about', hint: 'এই পূর্বরূপ সম্পর্কে',
+    title: 'মাতৃকা সম্পর্কে', short: 'সম্পর্কে', icon: 'about', hint: 'এই পূর্বরূপ সম্পর্কে',
     mount(root) {
-      root.innerHTML = `<div class="doc"><div class="about-hero">${LOGO}<div><h2>মাতৃকা ওএস</h2><p class="meta" lang="en">MatrikaOS · preview</p></div></div>
+      root.innerHTML = `<div class="doc"><div class="about-hero">${LOGO}<div><h2>মাতৃকা ওএস</h2><p class="meta" lang="en">MatrikaOS preview</p></div></div>
         <p>এটি মাতৃকা ওএসের একটি <b>পূর্বরূপ</b>, আসল অপারেটিং সিস্টেম নয়। এটি আপনার ব্রাউজারে চলে: বাংলা অ্যাসেম্বলি লিখুন, বয়ন দিয়ে অ্যাসেম্বল করুন, আর নির্দেশিকা-১৬ প্রসেসরে ধাপে ধাপে চালান।</p>
         <p>এখানকার বয়ন ও শিমু আসল টুলের জাভাস্ক্রিপ্ট সংস্করণ। নির্দেশিকা SDK-এর পরীক্ষাগুলো এগুলোকে আসল বয়ন ও শিমুর সাথে বাইট ধরে মিলিয়ে দেখে।</p>
         <p>আপনার ফাইল শুধু এই ব্রাউজারে সংরক্ষিত থাকে; কিছুই ইন্টারনেটে পাঠানো হয় না।</p>
         <h3>শর্টকাট</h3>
-        <p><code>Ctrl+Enter</code> চালান · <code>Ctrl+S</code> ডাউনলোড · প্রসেসরে <code>Space</code> চালান/থামান, <code>→</code> এক ধাপ</p>
-        <p class="meta" style="margin-top:1rem">নির্দেশিকা SDK ${esc(bn(D.version || ''))} · <a href="https://akkharlabs.com" target="_blank" rel="noopener">অক্ষর ল্যাবস</a> · <a href="https://github.com/akkhar-labs" target="_blank" rel="noopener">GitHub</a></p></div>`;
+        <div class="keys-list"><code>Ctrl+Enter</code><span>প্রোগ্রাম চালান</span><code>Ctrl+S</code><span>ফাইল ডাউনলোড করুন</span><code>Space</code><span>প্রসেসরে চালান বা থামান</span><code>→</code><span>প্রসেসরে এক ধাপ এগোন</span></div>
+        <p class="meta" style="margin-top:1.2rem">নির্দেশিকা SDK ${esc(bn(D.version || ''))}, তৈরি করেছে <a href="https://akkharlabs.com" target="_blank" rel="noopener">অক্ষর ল্যাবস</a>। সোর্স কোড <a href="https://github.com/akkhar-labs" target="_blank" rel="noopener">GitHub-এ</a>।</p></div>`;
     },
   });
 
@@ -708,9 +711,9 @@
     const d = new Date(); const hh = d.getHours(); const mm = String(d.getMinutes()).padStart(2, '0');
     const time = `${bn(((hh + 11) % 12) + 1)}:${bn(mm)} ${hh < 12 ? 'পূর্বাহ্ণ' : 'অপরাহ্ণ'}`;
     const date = `${DAYS[d.getDay()]}, ${bn(d.getDate())} ${MONTHS[d.getMonth()]}${full ? ' ' + bn(d.getFullYear()) : ''}`;
-    return `${date} · ${time}`;
+    return `<span class="d">${date}</span>${time}`;
   }
-  const tick = () => { $('#clock').textContent = clockText(false); };
+  const tick = () => { $('#clock').innerHTML = clockText(false); };
   tick(); setInterval(tick, 10000);
 
   const themeBtn = $('#theme');
