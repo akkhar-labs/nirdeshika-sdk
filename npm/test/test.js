@@ -99,7 +99,8 @@ test('the MatrikaOS assembler and CPU match Boyon and Shimu', async () => {
     '-- মন্তব্য\nশুরু:\nআদান সাময়িক-১ ২০ -- x\nলুপ:\nবিয়োজন সাময়িক-১ ৫\nপ্রদর্শন সাময়িক-১\nসাম্য-প্রস্থান শেষ\nপ্রস্থান লুপ\nশেষ:\nথামো',
     'আদান সাময়িক-১, ১৫\nসংযোজন সাময়িক-১, ২৫\nপ্রদর্শন সাময়িক-১\nভুলনির্দেশ সাময়িক-১ ৫\nথামো\n',
     'আদান ন-নি ৪\nআদান অ-সা ১\nআদান শ-নি ৯\nপ্রদর্শন শ-নি\nথামো',
-    'আদান সাময়িক-১ 12\r\nসংযোজন সাময়িক-১ 0ষ1এ\r\nপ্রদর্শন সাময়িক-১\r\nথামো\r\n',
+    'আদান সাময়িক-১ 12\r\nসংযোজন সাময়িক-১ ০ষ1এ\r\nপ্রদর্শন সাময়িক-১\r\nথামো\r\n',
+    'আদান সাময়িক-১ ০ষকখ\nআদান সাময়িক-২ ০ষচচ\nআদান সাময়িক-৩ ০ষগঘ\nআদান সাময়িক-৪ ০ষ১ঙ\nপ্রদর্শন সাময়িক-২\nথামো\n',
     'আদান সাময়িক-১ ১৫\n',
   ];
   for (const source of programs) {
@@ -123,11 +124,35 @@ test('the editor warns about an unknown instruction that Boyon skips', () => {
   assert.strictEqual(a.warnings[0].line, 2);
 });
 
-test('the editor warns when a number does not fit the 8-bit slot', () => {
+test('Boyon and MatrikaOS reject the same bad numbers, with the same messages', async () => {
+  const { assemble } = require('../lib/index.js');
   const core = require('../lib/matrika-core.js');
-  const a = core.assemble('আদান সাময়িক-১ ১০০০\nসংযোজন সাময়িক-১ ২৫\nপ্রদর্শন সাময়িক-১\nথামো\n');
-  assert.strictEqual(a.warnings.length, 1);
-  assert.deepStrictEqual([a.warnings[0].line, a.warnings[0].kind, a.warnings[0].given, a.warnings[0].used], [1, 'range', 1000, 232]);
-  assert.strictEqual(a.words[0] & 0xff, 232, 'still assembles like Boyon');
-  assert.strictEqual(core.assemble('আদান সাময়িক-১ ২৫৫\nথামো\n').warnings.length, 0);
+  const bad = [
+    'আদান সাময়িক-১ ১০০০\nথামো\n',
+    'আদান সাময়িক-১ ০ষকছ\nথামো\n',
+    'আদান সাময়িক-১ ০ব১২\nথামো\n',
+    'আদান সাময়িক-১ ০ষ\nথামো\n',
+    'আদান সাময়িক-১ ১ক\nথামো\n',
+    'আদান সাময়িক-২০ ৫\nথামো\n',
+    'প্রস্থান নাই\nথামো\n',
+  ];
+  for (const source of bad) {
+    const boyon = await assemble(source);
+    const mine = core.assemble(source);
+    assert.strictEqual(boyon.ok, false, `Boyon should refuse: ${source}`);
+    assert.strictEqual(mine.bytes.length, 0, `MatrikaOS should refuse: ${source}`);
+    const boyonErrors = boyon.log.split('\n').filter((l) => l.startsWith('ত্রুটি:'));
+    const myErrors = mine.messages.filter((l) => l.startsWith('ত্রুটি:'));
+    assert.deepStrictEqual(myErrors, boyonErrors, `same messages: ${source}`);
+  }
+});
+
+test('every Akkhar-Hex digit is read, none is skipped', async () => {
+  const { assemble } = require('../lib/index.js');
+  const digits = '০১২৩৪৫৬৭৮৯কখগঘঙচ';
+  for (let i = 0; i < 16; i++) {
+    const r = await assemble(`আদান সাময়িক-১ ০ষ${digits[i]}${digits[i]}\nথামো\n`);
+    assert.ok(r.ok);
+    assert.strictEqual(r.binary[0], i * 17, `০ষ${digits[i]}${digits[i]}`);
+  }
 });

@@ -34,18 +34,26 @@
   const DIGITS = '০১২৩৪৫৬৭৮৯';
   const NIBBLES = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯', 'ক', 'খ', 'গ', 'ঘ', 'ঙ', 'চ'];
 
-  /** bengali_str_to_int(): Bengali and ASCII digits, 'এ' = 14, 'ক' = 10; anything else is skipped. */
-  function bengaliStrToInt(str, base) {
-    let result = 0;
+  /**
+   * Akkhar-Hex 1.0.0, as Boyon reads it: ০-৯, ক খ গ ঘ ঙ চ (10-15), the legacy 'এ' for 14,
+   * and Latin 0-9. Returns { value } or { err } with the reason; nothing is skipped silently.
+   */
+  function parseNumber(str, base) {
+    let value = 0;
+    let digits = 0;
     for (const ch of str) {
       const cp = ch.codePointAt(0);
-      if (cp >= 0x09e6 && cp <= 0x09ef) result = result * base + (cp - 0x09e6);
-      else if (ch === 'এ') result = result * base + 14;
-      else if (ch === 'ক') result = result * base + 10;
-      else if (ch >= '0' && ch <= '9') result = result * base + (cp - 48);
-      result |= 0;
+      let d = -1;
+      if (cp >= 0x09e6 && cp <= 0x09ef) d = cp - 0x09e6;
+      else if (cp >= 0x0995 && cp <= 0x099a) d = 10 + (cp - 0x0995);
+      else if (ch === 'এ') d = 14;
+      else if (ch >= '0' && ch <= '9') d = cp - 48;
+      if (d < 0 || d >= base) return { err: 'number' };
+      value = value * base + d;
+      if (value > 0xffffff) return { err: 'big' };
+      digits++;
     }
-    return result;
+    return digits ? { value } : { err: 'empty' };
   }
 
   function lexer(source) {
@@ -80,23 +88,28 @@
       tok.text = word;
       if (word.length && word.endsWith(':')) {
         const name = word.slice(0, -1);
-        if (name === '') return Object.assign(tok, { type: 'ERROR', text: ':' });
+        if (name === '') return Object.assign(tok, { type: 'ERROR', text: ':', reason: 'colon' });
         return Object.assign(tok, { type: 'LABEL', text: name });
       }
       if (Object.prototype.hasOwnProperty.call(OPCODES, word)) return Object.assign(tok, { type: 'INSTRUCTION', value: OPCODES[word] });
       if (word.includes(REGISTER_WORD)) {
-        return Object.assign(tok, { type: 'REGISTER', value: bengaliStrToInt(word.slice(word.indexOf('-') + 1), 10) });
+        const n = parseNumber(word.slice(word.indexOf('-') + 1), 10);
+        return n.err ? Object.assign(tok, { type: 'ERROR', reason: 'register' }) : Object.assign(tok, { type: 'REGISTER', value: n.value });
       }
       if (word === 'ন-নি') return Object.assign(tok, { type: 'REGISTER', value: REG_PC });
       if (word === 'শ-নি') return Object.assign(tok, { type: 'REGISTER', value: REG_SP });
       if (word === 'অ-সা') return Object.assign(tok, { type: 'REGISTER', value: REG_FLAGS });
+      const number = (digits, base) => {
+        const n = parseNumber(digits, base);
+        return n.err ? Object.assign(tok, { type: 'ERROR', reason: n.err }) : Object.assign(tok, { type: 'NUMBER', value: n.value });
+      };
       const hex = word.indexOf('০ষ');
-      if (hex >= 0) return Object.assign(tok, { type: 'NUMBER', value: bengaliStrToInt(word.slice(hex + 2), 16) });
+      if (hex >= 0) return number(word.slice(hex + 2), 16);
       const bin = word.indexOf('০ব');
-      if (bin >= 0) return Object.assign(tok, { type: 'NUMBER', value: bengaliStrToInt(word.slice(bin + 2), 2) });
+      if (bin >= 0) return number(word.slice(bin + 2), 2);
       const first = word.codePointAt(0) || 0;
-      if (first >= 0x09c0 && first <= 0x09ff) return Object.assign(tok, { type: 'NUMBER', value: bengaliStrToInt(word, 10) });
-      if (word[0] >= '0' && word[0] <= '9') return Object.assign(tok, { type: 'NUMBER', value: bengaliStrToInt(word, 10) });
+      if (first >= 0x09e6 && first <= 0x09ef) return number(word, 10);
+      if (word[0] >= '0' && word[0] <= '9') return number(word, 10);
       if (word !== '') return Object.assign(tok, { type: 'IDENTIFIER' });
       return tok;
     };
@@ -104,7 +117,8 @@
 
   /**
    * Assemble Bengali source, as Boyon does.
-   * Returns { bytes, words, listing: [{line, word}], labels, messages, warnings }.
+   * Returns { bytes, words, listing: [{line, word}], labels, messages, warnings, errors }.
+   * With any error, bytes is empty, as Boyon writes no file.
    * `messages` are Boyon's own; `warnings` are extra editor hints Boyon does not give.
    */
   function assemble(source) {
@@ -126,6 +140,20 @@
       tok = next();
     }
 
+    let errors = 0;
+    const fail = (text) => { messages.push(`ত্রুটি: ${text}`); errors++; };
+    const tokenError = (t) => {
+      const ln = `লাইন ${toBn(t.line)}`;
+      if (t.reason === 'empty') fail(`${ln}: '${t.text}'-এর পরে কোনো অঙ্ক নেই`);
+      else if (t.reason === 'big') fail(`${ln}: '${t.text}' সংখ্যাটি অত্যধিক বড়`);
+      else if (t.reason === 'register') fail(`${ln}: '${t.text}' বৈধ সাময়িক নয় (সাময়িক-০ থেকে সাময়িক-১৫)`);
+      else if (t.reason === 'number') {
+        if (t.text.includes('০ষ')) fail(`${ln}: '${t.text}' বৈধ ষোড়শিক সংখ্যা নয় (অঙ্ক ০-৯ ও ক খ গ ঘ ঙ চ)`);
+        else if (t.text.includes('০ব')) fail(`${ln}: '${t.text}' বৈধ বাইনারি সংখ্যা নয় (অঙ্ক কেবল ০ ও ১)`);
+        else fail(`${ln}: '${t.text}' বৈধ দশমিক সংখ্যা নয় (অঙ্ক ০-৯)`);
+      } else fail(`${ln}: নামহীন লেবেল '${t.text}'`);
+    };
+
     next = lexer(source);
     tok = next();
     const words = [];
@@ -139,38 +167,44 @@
         let reg = 0;
         let val = 0;
         tok = next();
-        if (tok.type === 'REGISTER') { reg = tok.value; tok = next(); }
+        if (tok.type === 'REGISTER') {
+          reg = tok.value;
+          if (reg > 15) fail(`লাইন ${toBn(tok.line)}: '${tok.text}' নেই (সাময়িক-০ থেকে সাময়িক-১৫)`);
+          tok = next();
+        } else if (tok.type === 'ERROR') { tokenError(tok); tok = next(); }
         if (tok.type === 'COMMA') tok = next();
         if (tok.type === 'NUMBER' || tok.type === 'REGISTER') {
           val = tok.value;
-          // Editor hint: the number slot is 8 bits (০ থেকে ২৫৫). Boyon keeps only the low 8 bits, silently.
-          if (tok.type === 'NUMBER' && val > 0xff) {
-            warnings.push({ line: tok.line, kind: 'range', given: val, used: val & 0xff,
-              text: `লাইন ${toBn(tok.line)}: ${toBn(val)} সংখ্যাটি ৮ বিটে ধরে না (সর্বোচ্চ ২৫৫), তাই বয়ন এটিকে ${toBn(val & 0xff)} বানাবে এবং উত্তর ভুল হবে` });
-          }
+          // The number slot is 8 bits (০ থেকে ২৫৫); Boyon refuses bigger values instead of cutting them.
+          if (tok.type === 'NUMBER' && val > 0xff) fail(`লাইন ${toBn(tok.line)}: ${tok.text} একটি নির্দেশে ধরে না (সর্বোচ্চ ২৫৫)। বড় সংখ্যা ছোট সংখ্যার গুণ ও যোগ দিয়ে বানান।`);
           tok = next();
         } else if (tok.type === 'IDENTIFIER') {
           const addr = find(tok.text);
-          if (addr < 0) messages.push(`ত্রুটি: অজ্ঞাত লেবেল '${tok.text}' (লাইন ${toBn(tok.line)})`);
+          if (addr < 0) fail(`লাইন ${toBn(tok.line)}: অজ্ঞাত লেবেল '${tok.text}'`);
+          else if (addr > 0xff) fail(`লাইন ${toBn(tok.line)}: লেবেল '${tok.text}'-এর ঠিকানা ${toBn(addr)}, যা একটি নির্দেশে ধরে না (সর্বোচ্চ ২৫৫)`);
           else val = addr;
-          if (addr > 0xff) warnings.push({ line: tok.line, kind: 'range', label: tok.text, given: addr, used: addr & 0xff,
-            text: `লাইন ${toBn(tok.line)}: লেবেল '${tok.text}'-এর ঠিকানা ${toBn(addr)}, যা ৮ বিটে ধরে না (সর্বোচ্চ ২৫৫), তাই লাফ ভুল জায়গায় যাবে` });
           tok = next();
-        }
+        } else if (tok.type === 'ERROR') { tokenError(tok); tok = next(); }
         const word = (((opcode & 0xf) << 12) | ((reg & 0xf) << 8) | (val & 0xff)) & 0xffff;
         words.push(word);
         listing.push({ line, word });
         lineStart = false;
       } else {
         // Editor hint: Boyon silently skips a word it does not know at the start of a line.
+        if (tok.type === 'ERROR') tokenError(tok);
         if (lineStart && tok.type === 'IDENTIFIER') warnings.push({ line: tok.line, text: `অজানা নির্দেশ '${tok.text}' (লাইন ${toBn(tok.line)}): বয়ন এটি বাদ দেবে` });
         lineStart = tok.type === 'NEWLINE' || tok.type === 'LABEL';
         tok = next();
       }
     }
+    // Like Boyon: with any error there is no machine code at all.
+    if (errors) {
+      messages.push(`অ্যাসেম্বলি ব্যর্থ: ${toBn(errors)}টি ত্রুটি।`);
+      return { bytes: new Uint8Array(0), words: [], listing: [], labels, messages, warnings, errors };
+    }
     const bytes = new Uint8Array(words.length * 2);
     words.forEach((w, i) => { bytes[i * 2] = w & 0xff; bytes[i * 2 + 1] = (w >> 8) & 0xff; });
-    return { bytes, words, listing, labels, messages, warnings };
+    return { bytes, words, listing, labels, messages, warnings, errors };
   }
 
   const toBn = (n) => String(n).replace(/\d/g, (d) => DIGITS[+d]);

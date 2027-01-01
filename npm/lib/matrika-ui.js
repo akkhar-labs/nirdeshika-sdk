@@ -245,7 +245,14 @@
     const ok = load(name, f.content);
     const a = program.asm;
     emit({ type: 'assembled', asm: a, name });
-    if (!ok) { toast('কোনো নির্দেশ পাওয়া যায়নি। আগে প্রোগ্রাম লিখুন।', 'err'); return false; }
+    if (!ok) {
+      // Boyon refused the program: say why, instead of "no instructions"
+      const first = a.messages.find((m) => m.startsWith('ত্রুটি:'));
+      if (a.errors && first) toast(`প্রোগ্রামটি চালানো যায়নি। ${first.replace(/^ত্রুটি: /, '')}`, 'err');
+      else toast('কোনো নির্দেশ পাওয়া যায়নি। আগে প্রোগ্রাম লিখুন।', 'err');
+      open('editor');
+      return false;
+    }
     open('cpu', { quiet: true }); open('term', { quiet: true });
     if (apps.editor.win && !apps.editor.win.hidden) focus('editor');
     if (mode === 'play') play(); else if (mode === 'end') toEnd();
