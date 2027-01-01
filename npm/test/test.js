@@ -30,6 +30,17 @@ for (const [name, ext] of [['single-code', '.ব\u09dfন'], ['two-code', '.ব\
   });
 }
 
+test('accepts files saved by Windows editors', () => {
+  const windows = sum.replace(/^--.*\r?\n/, '').replace(/\r?\n/g, '\r\n');
+  const files = { crlf: windows, bom: `\ufeff${windows}`, utf16: Buffer.from(`\ufeff${windows}`, 'utf16le') };
+  for (const [name, data] of Object.entries(files)) {
+    fs.writeFileSync(path.join(dir, `${name}.বয়ন`), data);
+    const r = run('-c', `${name}.বয়ন`);
+    assert.strictEqual(r.status, 0, name);
+    assert.match(r.stdout, /৪০/, name);
+  }
+});
+
 test('program without থামো fails instead of running forever', () => {
   fs.writeFileSync(path.join(dir, 'a.বয়ন'), 'আদান সাময়িক-১ ১৫\n');
   const r = run('-c', 'a.বয়ন');

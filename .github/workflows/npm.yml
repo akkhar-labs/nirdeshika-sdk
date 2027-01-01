@@ -1,16 +1,20 @@
-name: npm package
+# Tests every push and pull request. On main, it also publishes the npm package
+# when npm/package.json has a version that is not on npm yet.
+# Publishing uses npm Trusted Publishing (OIDC), so no npm token is stored.
+name: CI
 
 on:
   push:
-    paths: ["npm/**", ".github/workflows/npm.yml"]
+    branches: [main]
   pull_request:
-    paths: ["npm/**"]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  test:
+  npm-package:
+    name: npm (${{ matrix.os }}, Node ${{ matrix.node }})
     strategy:
       fail-fast: false
       matrix:
@@ -19,12 +23,97 @@ jobs:
     runs-on: ${{ matrix.os }}
     defaults:
       run:
+        shell: bash
         working-directory: npm
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node }}
-      - run: npm test
-      - run: npm install -g .
-      - run: nirdeshika --demo
+          package-manager-cache: false
+      - name: Run tests
+        run: npm test
+      - name: Install the real package and run it
+        run: |
+          npm pack
+          npm install -g ./nirdeshika-*.tgz
+          nirdeshika --demo | tee demo.txt
+          grep -q "৪০" demo.txt
+
+  native:
+    name: native build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Follow the README build steps
+        run: |
+          mkdir -p build && cd build
+          cmake ..
+          make
+          cd ..
+          ./build/nirdeshika --compute examples/যোগ.বয়ন
+          grep "৪০" examples/সিমুলেটর_ফলাফল.txt
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Compare the npm package with the native tools
+        run: sh npm/test/compare-native.sh ~/.local/bin/boyon ~/.local/bin/shimu ~/.local/share/nirdeshika/Boyon/examples
+
+  publish:
+    name: publish to npm
+    needs: [npm-package, native]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      released: ${{ steps.check.outputs.release }}
+      version: ${{ steps.check.outputs.version }}
+    defaults:
+      run:
+        working-directory: npm
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Check for a new version
+        id: check
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          status=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 "https://registry.npmjs.org/nirdeshika/$version")
+          case "$status" in
+            200) echo "release=false" >> "$GITHUB_OUTPUT"; echo "$version is already on npm." ;;
+            404) echo "release=true" >> "$GITHUB_OUTPUT"; echo "$version is new." ;;
+            *) echo "npm answered $status"; exit 1 ;;
+          esac
+      - name: Publish
+        if: steps.check.outputs.release == 'true'
+        run: npm publish
+
+  github-release:
+    name: GitHub release
+    needs: publish
+    if: needs.publish.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: |
+          gh release create "npm-v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "nirdeshika $VERSION" --generate-notes \
+            --notes "Try it: \`npx nirdeshika@$VERSION --demo\`"
