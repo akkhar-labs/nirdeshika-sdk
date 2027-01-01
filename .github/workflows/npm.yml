@@ -1,5 +1,5 @@
 # Tests every push and pull request. On main, it also publishes the npm package
-# when npm/package.json has a version that is not on npm yet.
+# when the last commit message contains [publish] and the version is new.
 # Publishing uses npm Trusted Publishing (OIDC), so no npm token is stored.
 name: CI
 
@@ -67,7 +67,7 @@ jobs:
   publish:
     name: publish to npm
     needs: [npm-package, native]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[publish]')
     runs-on: ubuntu-latest
     concurrency: npm-publish
     permissions:
@@ -93,7 +93,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           status=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 "https://registry.npmjs.org/nirdeshika/$version")
           case "$status" in
-            200) echo "release=false" >> "$GITHUB_OUTPUT"; echo "$version is already on npm." ;;
+            200) echo "::error::$version is already on npm. Raise the version in npm/package.json."; exit 1 ;;
             404) echo "release=true" >> "$GITHUB_OUTPUT"; echo "$version is new." ;;
             *) echo "npm answered $status"; exit 1 ;;
           esac
