@@ -2,7 +2,8 @@
 
 ## Table of Contents
 
-- [From APT repository (recommended)](#from-apt-repository-recommended)
+- [With npm (any OS)](#with-npm-any-os)
+- [From APT repository (Debian and Ubuntu)](#from-apt-repository-debian-and-ubuntu)
 - [From .deb package (manual)](#from-deb-package-manual)
 - [From source (CMake)](#from-source-cmake)
 - [Auto-install behavior](#auto-install-behavior)
@@ -11,9 +12,20 @@
 
 ---
 
-## From APT repository (recommended)
+## With npm (any OS)
 
-The easiest way to install Nirdeshika-SDK is via the Akkhar-Labs APT repository. This also enables automatic updates via `apt-get upgrade`.
+Works on Windows, macOS and Linux with Node.js 18 or later. No compiler is needed.
+
+```bash
+npm install -g nirdeshika
+nirdeshika --demo
+```
+
+---
+
+## From APT repository (Debian and Ubuntu)
+
+On Debian and Ubuntu, you can install Nirdeshika-SDK from the Akkhar-Labs APT repository. This also enables automatic updates via `apt-get upgrade`.
 
 Add the repository and install:
 
@@ -167,7 +179,7 @@ command -v nirdeshika
 ### Linux
 
 - **Primary target.** Fully supported.
-- **APT repository** available for Debian/Ubuntu-based distributions (recommended).
+- **APT repository** available for Debian/Ubuntu-based distributions.
 - `.deb` package available for Debian/Ubuntu-based distributions.
 - Builds with GCC or Clang via CMake.
 - Auto-install uses `~/.local/bin/` for user-level installation.
@@ -175,8 +187,8 @@ command -v nirdeshika
 
 ### Windows
 
-- Not natively supported.
-- Use **WSL (Windows Subsystem for Linux)** with Ubuntu or another Debian-based distribution.
+- Use the [npm package](#with-npm-any-os). The native build below is not supported on Windows itself.
+- For the native build, use **WSL (Windows Subsystem for Linux)** with Ubuntu or another Debian-based distribution.
 - Inside WSL, follow the Linux instructions (APT repository, `.deb` package, or build from source).
 - If the result does not open by itself, open `সিমুলেটর_ফলাফল.txt` next to your program.
 

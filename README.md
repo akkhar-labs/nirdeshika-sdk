@@ -4,6 +4,16 @@ Nirdeshika-SDK is a unified command-line tool that orchestrates the Boyon assemb
 
 ## Quick Start
 
+On Windows, macOS or Linux, with [Node.js](https://nodejs.org) 18 or later:
+
+```bash
+npx nirdeshika --demo
+```
+
+This runs a small Bengali program that adds 15 and 25. In the report, look for `৪০` (40). To run your own program, use `npx nirdeshika --compute program.বয়ন`. See [npm/README.md](npm/README.md) for more.
+
+### Build it yourself
+
 On Ubuntu, Debian or WSL, copy and paste this:
 
 ```bash
@@ -18,7 +28,7 @@ cd ..
 cat examples/সিমুলেটর_ফলাফল.txt
 ```
 
-This runs a small Bengali program that adds 15 and 25. The first run also downloads and builds Boyon and Shimu. In the report, look for `৪০` (40).
+This runs the same program. The first run also downloads and builds Boyon and Shimu. In the report, look for `৪০` again.
 
 ## Features
 
@@ -26,7 +36,7 @@ This runs a small Bengali program that adds 15 and 25. The first run also downlo
 - **Auto-install** — detects missing Boyon or Shimu dependencies and downloads and builds them automatically
 - **Self-installing** — copies itself to `~/.local/bin/` on first run for global access
 - **Auto-open result** — opens the simulation output in the system's default text editor
-- **Cross-platform** — works on Linux, macOS, and Windows (via WSL)
+- **Cross-platform** — works on Linux, macOS, and Windows through npm; the native build needs WSL on Windows
 - **English CLI, Bengali output** — terminal-friendly English messages, Bengali preserved in all generated files
 
 ## Prerequisites
@@ -42,7 +52,7 @@ Boyon and Shimu are installed automatically. The APT and `.deb` packages already
 
 ## Installation
 
-### Method 1: APT repository (recommended)
+### Method 1: APT repository (Debian and Ubuntu)
 
 Add the Akkhar-Labs APT repository and install:
 
