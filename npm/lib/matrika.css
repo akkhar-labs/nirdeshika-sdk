@@ -175,6 +175,12 @@ select.btn{padding:0 .5rem;font-weight:500}
 .result .rh span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:.45rem;background:var(--ink-3);vertical-align:.08em}
 .result.ok .rh span{color:var(--green)}.result.ok .rh span::before{background:var(--green)}
 .result.fail .rh span{color:var(--red)}.result.fail .rh span::before{background:var(--red)}
+.result.warn .rh span{color:var(--amber)}.result.warn .rh span::before{background:var(--amber)}
+.result.warn .out:last-child .v{color:var(--amber);text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:color-mix(in srgb,var(--amber) 60%,transparent)}
+.result .why{margin-top:.7rem;padding:.55rem .75rem;border-left:3px solid var(--amber);background:var(--amber-tint);font-size:.9rem;line-height:1.65;max-width:62ch;border-radius:0 var(--r-s) var(--r-s) 0}
+.result .why b{font-weight:600;color:var(--amber)}
+.result .why code{font-family:var(--mono);font-size:.86rem;background:var(--win);border:1px solid var(--edge);padding:0 .3em;border-radius:3px;white-space:nowrap}
+.ebar .result .why{margin-top:.4rem;font-size:.85rem}
 .result.run .rh span::before{background:var(--amber);animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:.25}}
 .result .outs{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:1.6rem;row-gap:.4rem;margin-top:.35rem}

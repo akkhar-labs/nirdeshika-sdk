@@ -142,11 +142,19 @@
         if (tok.type === 'REGISTER') { reg = tok.value; tok = next(); }
         if (tok.type === 'COMMA') tok = next();
         if (tok.type === 'NUMBER' || tok.type === 'REGISTER') {
-          val = tok.value; tok = next();
+          val = tok.value;
+          // Editor hint: the number slot is 8 bits (০ থেকে ২৫৫). Boyon keeps only the low 8 bits, silently.
+          if (tok.type === 'NUMBER' && val > 0xff) {
+            warnings.push({ line: tok.line, kind: 'range', given: val, used: val & 0xff,
+              text: `লাইন ${toBn(tok.line)}: ${toBn(val)} সংখ্যাটি ৮ বিটে ধরে না (সর্বোচ্চ ২৫৫), তাই বয়ন এটিকে ${toBn(val & 0xff)} বানাবে এবং উত্তর ভুল হবে` });
+          }
+          tok = next();
         } else if (tok.type === 'IDENTIFIER') {
           const addr = find(tok.text);
           if (addr < 0) messages.push(`ত্রুটি: অজ্ঞাত লেবেল '${tok.text}' (লাইন ${toBn(tok.line)})`);
           else val = addr;
+          if (addr > 0xff) warnings.push({ line: tok.line, kind: 'range', label: tok.text, given: addr, used: addr & 0xff,
+            text: `লাইন ${toBn(tok.line)}: লেবেল '${tok.text}'-এর ঠিকানা ${toBn(addr)}, যা ৮ বিটে ধরে না (সর্বোচ্চ ২৫৫), তাই লাফ ভুল জায়গায় যাবে` });
           tok = next();
         }
         const word = (((opcode & 0xf) << 12) | ((reg & 0xf) << 8) | (val & 0xff)) & 0xffff;

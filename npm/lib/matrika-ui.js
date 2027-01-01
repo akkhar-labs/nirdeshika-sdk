@@ -411,7 +411,9 @@
     const src = one ? `<p class="src">সাময়িক-${bn(outs[0].reg)} থেকে দেখানো</p>` : '';
     const more = outs.length > shown.length ? `<div class="out more"><span class="v">+${bn(outs.length - shown.length)}</span><span class="l">আগের মান</span></div>` : '';
     let state; let cls;
+    const range = program && program.asm ? program.asm.warnings.filter((w) => w.kind === 'range') : [];
     if (m.halted && m.error) { state = `প্রোগ্রাম থেমে গেছে: ${esc(m.error)}`; cls = 'fail'; }
+    else if (m.halted && range.length) { state = 'প্রোগ্রাম শেষ হয়েছে, কিন্তু উত্তরটি সঠিক নয়'; cls = 'warn'; }
     else if (m.halted) { state = 'প্রোগ্রাম সফলভাবে শেষ হয়েছে'; cls = 'ok'; }
     else if (isPlaying()) { state = 'চলছে…'; cls = 'run'; }
     else if (m.steps) { state = 'থেমে আছে। চালিয়ে যেতে এক ধাপ বা চালান চাপুন'; cls = 'run'; }
@@ -419,7 +421,11 @@
     const none = !outs.length
       ? `<p class="none">${m.halted ? 'প্রোগ্রাম কিছু দেখায়নি। কোনো মান দেখাতে <code>প্রদর্শন সাময়িক-১</code> লিখুন।' : 'এখনো কিছু দেখানো হয়নি'}</p>`
       : '';
-    return `<div class="result ${cls}${big ? ' big' : ''}"><div class="rh"><b>ফলাফল</b><span>${state}</span></div>${none}${outs.length ? `<div class="outs">${more}${tiles}</div>${src}` : ''}</div>`;
+    // Tell people at the answer itself when a number did not fit, not only in the editor.
+    const why = range.length
+      ? `<div class="why"><b>৮ বিটের সীমা:</b> ${range.slice(0, 3).map((w) => esc(w.label ? `লাইন ${bn(w.line)}-এ লেবেল '${w.label}'-এর ঠিকানা ${bn(w.given)}, যা ৮ বিটে ধরে না, তাই লাফ ${bn(w.used)} ঠিকানায় যাবে।` : `লাইন ${bn(w.line)}-এ ${bn(w.given)} লেখা হয়েছে, কিন্তু একটি নির্দেশে ০ থেকে ২৫৫ পর্যন্ত সংখ্যাই ধরে, তাই ${bn(w.used)} ধরা হয়েছে।`)).join(' ')}${big ? ' বড় সংখ্যা বানাতে ছোট সংখ্যা দিয়ে গুণ ও যোগ করুন, যেমন <code>আদান সাময়িক-১ ২৫০</code> তারপর <code>গুনন সাময়িক-১ ৪</code> দিলে ১০০০ হয়।' : ''}</div>`
+      : '';
+    return `<div class="result ${cls}${big ? ' big' : ''}"><div class="rh"><b>ফলাফল</b><span>${state}</span></div>${none}${outs.length ? `<div class="outs">${more}${tiles}</div>${src}` : ''}${m.halted ? why : ''}</div>`;
   }
 
   /* ------------------------------------------------------------ app: cpu */
@@ -508,7 +514,9 @@
     if (!['load', 'step', 'halt', 'state', 'print', 'file'].includes(ev.type)) return;
     if (ev.type === 'halt' && machine) {
       const outs = machine.outputs;
+      const range = program && program.asm ? program.asm.warnings.filter((w) => w.kind === 'range') : [];
       if (machine.error) toast(`প্রোগ্রাম থেমে গেছে: ${machine.error}`, 'err');
+      else if (range.length) toast(`উত্তরটি সঠিক নয়: ${bn(range[0].given)} সংখ্যাটি ৮ বিটে ধরে না`, 'warn');
       else toast(outs.length ? `উত্তর: ${outs.slice(-6).map((o) => bn(o.value)).join(', ')}` : 'প্রোগ্রাম শেষ হয়েছে, কিছু দেখায়নি');
     }
     const mine = machine && program && program.name === current;

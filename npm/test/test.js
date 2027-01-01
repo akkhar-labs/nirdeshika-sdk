@@ -122,3 +122,12 @@ test('the editor warns about an unknown instruction that Boyon skips', () => {
   assert.strictEqual(a.warnings.length, 1);
   assert.strictEqual(a.warnings[0].line, 2);
 });
+
+test('the editor warns when a number does not fit the 8-bit slot', () => {
+  const core = require('../lib/matrika-core.js');
+  const a = core.assemble('আদান সাময়িক-১ ১০০০\nসংযোজন সাময়িক-১ ২৫\nপ্রদর্শন সাময়িক-১\nথামো\n');
+  assert.strictEqual(a.warnings.length, 1);
+  assert.deepStrictEqual([a.warnings[0].line, a.warnings[0].kind, a.warnings[0].given, a.warnings[0].used], [1, 'range', 1000, 232]);
+  assert.strictEqual(a.words[0] & 0xff, 232, 'still assembles like Boyon');
+  assert.strictEqual(core.assemble('আদান সাময়িক-১ ২৫৫\nথামো\n').warnings.length, 0);
+});
