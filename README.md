@@ -1,5 +1,7 @@
 # Nirdeshika-SDK
 
+> **Status: Stable.** Nirdeshika-SDK v1.0 is complete, so updates are rare by design. Bugs still get fixed. Next in the project: Nirdeshika-16-EE (Extended Edition).
+
 Nirdeshika-SDK is a unified command-line tool that orchestrates the Boyon assembler and Shimu simulator into a single seamless pipeline for Bengali-language assembly programming. Instead of installing and chaining multiple tools manually, a single command assembles, simulates, and produces the final output — reducing friction for students, teachers, and developers working with the Nirdeshika-16 ISA.
 
 ## Quick Start
