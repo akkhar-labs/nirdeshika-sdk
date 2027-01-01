@@ -98,7 +98,7 @@
         w.style.left = Math.min(innerWidth - 80, Math.max(80 - w.offsetWidth, ev.clientX - dx)) + 'px';
         w.style.top = Math.min(innerHeight - 120, Math.max(34, ev.clientY - dy)) + 'px';
       };
-      const up = () => { bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); saveLayout(); };
+      const up = () => { bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); w.dataset.placed = 'user'; saveLayout(); };
       bar.addEventListener('pointermove', move); bar.addEventListener('pointerup', up);
     });
     const grip = $('.grip', w);
@@ -107,14 +107,15 @@
       const sx = e.clientX; const sy = e.clientY; const sw = w.offsetWidth; const sh = w.offsetHeight;
       grip.setPointerCapture(e.pointerId);
       const move = (ev) => { w.style.width = Math.max(280, sw + ev.clientX - sx) + 'px'; w.style.height = Math.max(160, sh + ev.clientY - sy) + 'px'; if (def.onResize) def.onResize(); };
-      const up = () => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); saveLayout(); };
+      const up = () => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); w.dataset.placed = 'user'; saveLayout(); };
       grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up);
     });
     return w;
   }
 
   function layout(id) {
-    const W = innerWidth; const H = innerHeight - 34 - 86; const g = 14; const top = 34 + g;
+    // Until the tab has a real size, lay out for a typical laptop screen.
+    const [vw, vh] = sized() ? viewport() : [1280, 800]; const W = vw; const H = vh - 34 - 86; const g = 14; const top = 34 + g;
     const left = Math.max(g, Math.round((W - Math.min(W - 2 * g, 1500)) / 2));
     const span = Math.min(W - 2 * g, 1500);
     const colA = Math.round(span * 0.54); const colB = span - colA - g;
@@ -130,6 +131,22 @@
     };
     return rects[id] || [left + 60, top + 60, 520, 420];
   }
+  // A tab opened in the background can report a 0×0 window for a moment.
+  // Lay windows out only once the size is real, and again when it changes.
+  function viewport() {
+    const d = document.documentElement;
+    return [Math.max(innerWidth, d.clientWidth || 0), Math.max(innerHeight, d.clientHeight || 0)];
+  }
+  function sized() { const [w, h] = viewport(); return w >= 320 && h >= 320; }
+  function place(id) {
+    const w = apps[id].win; if (!w) return;
+    const saved = savedLayout[id];
+    const [vw, vh] = viewport();
+    const ok = saved && saved[2] >= 320 && saved[3] >= 200 && saved[0] + 80 <= vw && saved[1] < vh - 100 && saved[0] + saved[2] > 80;
+    const rc = ok ? saved : layout(id);
+    w.dataset.placed = ok ? 'user' : 'auto';
+    Object.assign(w.style, { left: rc[0] + 'px', top: rc[1] + 'px', width: (sized() ? Math.min(rc[2], vw - 16) : rc[2]) + 'px', height: rc[3] + 'px' });
+  }
   function saveLayout() {
     const out = {};
     Object.keys(apps).forEach((id) => { const w = apps[id].win; if (w) out[id] = [w.offsetLeft, w.offsetTop, w.offsetWidth, w.offsetHeight]; });
@@ -141,8 +158,7 @@
     const def = apps[id];
     const w = def.win || build(id);
     if (w.hidden) {
-      const r = (savedLayout[id] && savedLayout[id][2] <= innerWidth && savedLayout[id][1] < innerHeight - 100) ? savedLayout[id] : layout(id);
-      Object.assign(w.style, { left: r[0] + 'px', top: r[1] + 'px', width: r[2] + 'px', height: r[3] + 'px' });
+      place(id);
       w.hidden = false;
       if (!opts.quiet) { w.classList.add('opening'); requestAnimationFrame(() => requestAnimationFrame(() => w.classList.remove('opening'))); }
       if (def.onOpen) def.onOpen();
@@ -693,8 +709,19 @@
     steps.forEach((m, i) => setTimeout(() => { if (booted) return; $('.msg', boot).textContent = m; $('.fill', boot).style.width = ((i + 1) / steps.length * 100) + '%'; }, 200 + i * 260));
     setTimeout(finishBoot, 200 + steps.length * 260 + 250);
   }
-  addEventListener('resize', () => {
-    Object.keys(apps).forEach((id) => { const w = apps[id].win; if (w && !w.hidden && w.offsetLeft > innerWidth - 60) w.style.left = Math.max(8, innerWidth - w.offsetWidth - 8) + 'px'; });
-  });
+  let relayout = 0;
+  const onSize = () => {
+    cancelAnimationFrame(relayout);
+    relayout = requestAnimationFrame(() => {
+      if (!sized()) return;
+      Object.keys(apps).forEach((id) => {
+        const w = apps[id].win; if (!w || w.hidden) return;
+        if (w.dataset.placed === 'auto') place(id);
+        else if (w.offsetLeft > innerWidth - 60) w.style.left = Math.max(8, innerWidth - w.offsetWidth - 8) + 'px';
+      });
+    });
+  };
+  addEventListener('resize', onSize);
+  document.addEventListener('visibilitychange', onSize);
   window.__matrika = { runFile, files, apps, get machine() { return machine; } };
 })();
