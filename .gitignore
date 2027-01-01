@@ -15,3 +15,4 @@ nirdeshika-sdk_1.0.0_amd64/
 ডিবাগ_লগ.txt
 *.tgz
 node_modules/
+web-dist/

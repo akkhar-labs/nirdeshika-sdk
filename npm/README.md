@@ -10,7 +10,7 @@ It runs on Windows, macOS and Linux. You only need [Node.js](https://nodejs.org)
 npx nirdeshika --demo
 ```
 
-This runs a small Bengali program that adds 15 and 25. The report opens in your text editor. Look for `৪০` (40).
+This runs a small Bengali program that adds 15 and 25. The report opens in your browser. Look for `৪০` (40).
 
 ## Run your own program
 
@@ -29,11 +29,35 @@ Then run it:
 npx nirdeshika --compute program.বয়ন
 ```
 
-The report is saved as `সিমুলেটর_ফলাফল.txt` next to your program and opens in your text editor. Add `--no-open` to skip opening it.
+Two reports are saved next to your program:
+
+- `সিমুলেটর_ফলাফল.html` opens in your browser. It shows the output, your program, the machine code and the final registers, and works offline.
+- `সিমুলেটর_ফলাফল.txt` is the plain-text report from Shimu, for scripts.
+
+Add `--no-open` to skip opening the browser.
+
+## MatrikaOS
+
+```bash
+npx nirdeshika --os
+```
+
+`--os` opens MatrikaOS, a preview of the planned Bengali operating system, as a small desktop in your browser. Write Bengali assembly in the editor and press চালান (or Ctrl+Enter) to run it. The processor window shows the current instruction, the registers and the flags, and you can go one step at a time, run to the end or change the speed. It also has a terminal (type সাহায্য for the commands), a file manager with the example programs, a memory view and an instruction reference. Your programs are kept in the browser, and সংরক্ষণ downloads them as `.বয়ন` files.
+
+To open MatrikaOS with your own program already running:
+
+```bash
+npx nirdeshika --demo --os
+npx nirdeshika --compute program.বয়ন --os
+```
+
+The page is one file, `মাতৃকা_ওএস.html`, and works offline. Inside it, the programs run on a JavaScript copy of Boyon and Shimu that the tests check against the real ones. When the program came from the command line, the processor window also says whether it ended with the same registers as Shimu. Unlike Boyon, the editor warns you about an instruction it doesn't know.
+
+This is a preview, not a real operating system.
 
 To use `nirdeshika` without `npx`, install it with `npm install -g nirdeshika`.
 
-Many Windows terminals do not show Bengali correctly, so on Windows the report appears only in the text editor. On macOS and Linux it is also printed.
+Many Windows terminals do not show Bengali correctly, so on Windows the report appears only in the browser. On macOS and Linux it is also printed.
 
 ## Learn more
 
@@ -43,3 +67,5 @@ Many Windows terminals do not show Bengali correctly, so on Windows the report a
 ## License
 
 GPL-3.0. Made by Rahat Hasan, Akkhar-Labs.
+
+The report page embeds the Noto Sans Bengali, Noto Serif Bengali, IBM Plex and Source Serif 4 fonts, which are licensed under the SIL Open Font License 1.1 (see `assets/fonts/OFL.txt`).

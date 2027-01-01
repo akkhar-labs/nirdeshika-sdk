@@ -1,0 +1,36 @@
+# /etc/nginx/sites-available/matrikaos.akkharlabs.com
+# MatrikaOS preview: one static page. Built by `npm run build:web` in nirdeshika-sdk/npm.
+server {
+    listen 80;
+    listen 443 ssl;
+    server_name matrikaos.akkharlabs.com;
+
+    # Cloudflare is in Full mode, so the existing self-signed origin cert works here too.
+    ssl_certificate /etc/nginx/ssl/akkharlabs.com.crt;
+    ssl_certificate_key /etc/nginx/ssl/akkharlabs.com.key;
+
+    root /var/www/matrikaos;
+    index index.html;
+    charset utf-8;
+    absolute_redirect off;
+
+    # The page loads nothing from the network and stores nothing on the server.
+    location / {
+        add_header Cache-Control "public, max-age=0, must-revalidate";
+        add_header Content-Security-Policy "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+        try_files $uri /index.html;
+    }
+
+    location ~ /\. {
+        deny all;
+    }
+
+    gzip on;
+    gzip_types text/html text/css application/javascript text/plain image/svg+xml;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 6;
+    gzip_min_length 256;
+}

@@ -37,4 +37,4 @@ async function simulate(binary) {
   return { ok: result.code === 0, report: result.output ? result.output.toString('utf8') : '', log: result.log };
 }
 
-module.exports = { assemble, simulate };
+module.exports = { assemble, simulate, toText };
