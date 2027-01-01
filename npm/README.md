@@ -4,6 +4,8 @@ Write and run CPU programs in Bengali. This package includes the Boyon assembler
 
 It runs on Windows, macOS and Linux. You only need [Node.js](https://nodejs.org) 18 or later.
 
+**Nothing to install?** Open MatrikaOS at [matrikaos.akkharlabs.com](https://matrikaos.akkharlabs.com), then write and run Bengali assembly in your browser.
+
 ## Try it
 
 ```bash
@@ -37,6 +39,8 @@ Two reports are saved next to your program:
 Add `--no-open` to skip opening the browser.
 
 ## MatrikaOS
+
+Online at [matrikaos.akkharlabs.com](https://matrikaos.akkharlabs.com), or offline with:
 
 ```bash
 npx nirdeshika --os

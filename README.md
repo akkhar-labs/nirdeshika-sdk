@@ -4,6 +4,12 @@
 
 Nirdeshika-SDK is a unified command-line tool that orchestrates the Boyon assembler and Shimu simulator into a single seamless pipeline for Bengali-language assembly programming. Instead of installing and chaining multiple tools manually, a single command assembles, simulates, and produces the final output — reducing friction for students, teachers, and developers working with the Nirdeshika-16 ISA.
 
+## Try it in your browser
+
+Open **[matrikaos.akkharlabs.com](https://matrikaos.akkharlabs.com)**. Nothing to install.
+
+That is MatrikaOS, a preview of the planned Bengali operating system, as a small desktop in your browser. Write Bengali assembly in the editor, press চালান (Run), and watch the Nirdeshika-16 processor go through it step by step. It also has a terminal, example programs and an instruction reference. See [MatrikaOS](#matrikaos) below.
+
 ## Quick Start
 
 On Windows, macOS or Linux, with [Node.js](https://nodejs.org) 18 or later:
@@ -12,7 +18,7 @@ On Windows, macOS or Linux, with [Node.js](https://nodejs.org) 18 or later:
 npx nirdeshika --demo
 ```
 
-This runs a small Bengali program that adds 15 and 25. In the report, look for `৪০` (40). To run your own program, use `npx nirdeshika --compute program.বয়ন`. See [npm/README.md](npm/README.md) for more.
+This runs a small Bengali program that adds 15 and 25. In the report, look for `৪০` (40). To run your own program, use `npx nirdeshika --compute program.বয়ন`. To open the same program in MatrikaOS, add `--os`: `npx nirdeshika --demo --os`. See [npm/README.md](npm/README.md) for more.
 
 ### Build it yourself
 
@@ -104,6 +110,18 @@ nirdeshika -h
 nirdeshika --version
 nirdeshika -v
 ```
+
+## MatrikaOS
+
+MatrikaOS is a browser desktop for writing and running Nirdeshika-16 programs:
+
+- **Online:** [matrikaos.akkharlabs.com](https://matrikaos.akkharlabs.com)
+- **Offline, from the npm package:** `npx nirdeshika --os`. This opens the same desktop as one HTML file (`মাতৃকা_ওএস.html`) that works without internet.
+- **With your program already running:** `npx nirdeshika --compute program.বয়ন --os`. The processor window then also says whether it ended with the same registers as Shimu.
+
+It has an editor (Ctrl+Enter runs, and it warns about unknown instructions), a processor view with registers, flags, step-by-step and speed controls, a terminal with Bengali commands (type `সাহায্য`), a file manager with the examples, a memory view and an instruction reference. Your programs stay in your browser and are never sent anywhere; সংরক্ষণ (Save) downloads them as `.বয়ন` files.
+
+Inside MatrikaOS, programs run on a JavaScript copy of Boyon and Shimu. The npm tests check it against the real tools, byte for byte. MatrikaOS is a preview, not a real operating system, and `--os` is only in the npm package, not the native build.
 
 ## Pipeline Overview
 
