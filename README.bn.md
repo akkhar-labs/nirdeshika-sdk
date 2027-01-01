@@ -125,4 +125,6 @@ nirdeshika -v
 
 ## লাইসেন্স
 
-কপিরাইট © ২০২৬ অক্ষর-ল্যাবস (Akkhar-Labs)। সব অধিকার সংরক্ষিত।
+GNU General Public License v3.0, অর্থাৎ Boyon আর Shimu-র মতোই। [LICENSE](LICENSE) ফাইল দেখুন।
+
+কপিরাইট © ২০২৬ রাহাত হাসান, অক্ষর-ল্যাবস (Akkhar-Labs)।

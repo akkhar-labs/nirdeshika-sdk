@@ -151,4 +151,6 @@ From the repository root, run the included sample:
 
 ## License
 
-Copyright © 2026 Akkhar-Labs. All rights reserved.
+GNU General Public License v3.0, the same as Boyon and Shimu. See [LICENSE](LICENSE).
+
+Copyright © 2026 Rahat Hasan, Akkhar-Labs.
