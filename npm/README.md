@@ -10,7 +10,7 @@ It runs on Windows, macOS and Linux. You only need [Node.js](https://nodejs.org)
 npx nirdeshika --demo
 ```
 
-This runs a small Bengali program that adds 15 and 25. Look for `৪০` (40) in the report.
+This runs a small Bengali program that adds 15 and 25. The report opens in your text editor. Look for `৪০` (40).
 
 ## Run your own program
 
@@ -29,11 +29,11 @@ Then run it:
 npx nirdeshika --compute program.বয়ন
 ```
 
-The report is printed and saved as `সিমুলেটর_ফলাফল.txt` next to your program.
+The report is saved as `সিমুলেটর_ফলাফল.txt` next to your program and opens in your text editor. Add `--no-open` to skip opening it.
 
 To use `nirdeshika` without `npx`, install it with `npm install -g nirdeshika`.
 
-If Bengali text looks broken in your terminal, open the saved report in a text editor.
+Many Windows terminals do not show Bengali correctly, so on Windows the report appears only in the text editor. On macOS and Linux it is also printed.
 
 ## Learn more
 

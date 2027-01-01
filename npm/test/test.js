@@ -15,6 +15,8 @@ test('demo prints 40', () => {
   const r = run('--demo');
   assert.strictEqual(r.status, 0);
   assert.match(r.stdout, /৪০/);
+  const report = r.stdout.match(/Result saved in: (.*)/)[1].trim();
+  assert.match(fs.readFileSync(report, 'utf8'), /৪০/);
 });
 
 for (const [name, ext] of [['single-code', '.ব\u09dfন'], ['two-code', '.ব\u09af\u09bcন']]) {

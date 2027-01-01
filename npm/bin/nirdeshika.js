@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 'use strict';
+const { spawn } = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { assemble, simulate } = require('../lib/index.js');
 const { version } = require('../package.json');
@@ -13,6 +15,7 @@ Assemble and simulate a Bengali-language assembly program.
 Commands:
   --compute, -c    Run a program and save the report next to it
   --demo           Run a built-in program that adds 15 and 25
+  --no-open        Do not open the report in a text editor
   --help, -h       Show this help message
   --version, -v    Show version information`;
 
@@ -31,19 +34,45 @@ async function run(source) {
   return { binary: assembled.binary, ...result };
 }
 
+// Windows terminals do not show Bengali reliably, so there the report is only
+// shown in a text editor. When output is piped, it is always printed.
+const interactive = Boolean(process.stdout.isTTY) && !process.env.CI;
+const canPrintBengali = process.platform !== 'win32' || !interactive;
+
+function openFile(file) {
+  const { platform, env } = process;
+  let command = 'xdg-open';
+  if (platform === 'win32') command = 'explorer.exe';
+  else if (platform === 'darwin') command = 'open';
+  else if (!env.DISPLAY && !env.WAYLAND_DISPLAY) return;
+  console.log('Opening the report in your text editor...');
+  const child = spawn(command, [file], { detached: true, stdio: 'ignore' });
+  child.on('error', () => console.log('Could not open it automatically. Open the file yourself to see the result.'));
+  child.unref();
+}
+
+function showReport(result, reportPath, open) {
+  fs.writeFileSync(reportPath, result.report);
+  if (canPrintBengali) console.log(result.report);
+  console.log(`Result saved in: ${reportPath}`);
+  if (open && interactive) openFile(reportPath);
+  if (!result.ok) fail('Simulation failed. See the report.');
+}
+
 async function main(args) {
+  const open = !args.includes('--no-open');
   if (args.includes('--help') || args.includes('-h')) return console.log(USAGE);
   if (args.includes('--version') || args.includes('-v')) return console.log(`nirdeshika-sdk version ${version}`);
 
-  const unknown = args.find((a) => a.startsWith('-') && !['--compute', '-c', '--demo'].includes(a));
+  const unknown = args.find((a) => a.startsWith('-') && !['--compute', '-c', '--demo', '--no-open'].includes(a));
   if (unknown) return fail(`Unknown option: ${unknown}\n\n${USAGE}`);
 
   if (args.includes('--demo')) {
     const source = fs.readFileSync(path.join(__dirname, '..', 'examples', 'যোগ.বয়ন'), 'utf8');
-    console.log(`Program:\n\n${source}\nReport:\n`);
+    if (canPrintBengali) console.log(`Program:\n\n${source}\nReport:\n`);
+    else console.log('Running a Bengali program that adds 15 and 25...');
     const result = await run(source);
-    if (result) console.log(result.report);
-    if (result && !result.ok) fail('Simulation failed.');
+    if (result) showReport(result, path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'nirdeshika-')), REPORT_NAME), open);
     return;
   }
 
@@ -67,12 +96,8 @@ async function main(args) {
   if (!result) return;
 
   const base = file.slice(0, -path.extname(file).length);
-  const reportPath = path.join(path.dirname(file), REPORT_NAME);
   fs.writeFileSync(`${base}.ব`, result.binary);
-  fs.writeFileSync(reportPath, result.report);
-  console.log(result.report);
-  console.log(`Result saved in: ${reportPath}`);
-  if (!result.ok) fail('Simulation failed. See the report above.');
+  showReport(result, path.join(path.dirname(file), REPORT_NAME), open);
 }
 
 main(process.argv.slice(2)).catch((error) => fail(error.message));
