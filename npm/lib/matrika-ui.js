@@ -271,6 +271,7 @@
         <div class="editor"><div class="gutter" aria-hidden="true"></div>
           <div class="code-wrap"><div class="hl"></div><textarea spellcheck="false" autocapitalize="off" autocomplete="off" lang="bn" aria-label="বাংলা অ্যাসেম্বলি"></textarea></div></div>
         <div class="keys" hidden></div>
+        <div class="ebar" data-ebar hidden></div>
         <div class="statusbar"><span class="msg" aria-live="polite"></span><span data-pos></span><span data-count></span></div>`;
       const ta = $('textarea', root); const gutter = $('.gutter', root); const hl = $('.hl', root);
       const pick = $('[data-pick]', root); const msg = $('.msg', root); const keys = $('.keys', root);
@@ -335,6 +336,7 @@
 
       let lintTimer;
       ta.addEventListener('input', () => {
+        const eb = $('[data-ebar]', root); if (eb && !eb.hidden) eb.classList.add('stale');
         const f = files.get(current); if (f) f.content = ta.value; persist();
         execLine = 0; hlDraw();
         clearTimeout(lintTimer); lintTimer = setTimeout(lint, 120); gutterDraw();
@@ -396,6 +398,27 @@
     toast(`${f.name} ডাউনলোড হয়েছে`);
   }
 
+  /* ------------------------------------------------------------ result */
+  // The one clear answer: what the program printed, and whether it finished.
+  function resultHtml(big) {
+    const m = machine;
+    if (!m) return '';
+    const outs = m.outputs;
+    const shown = outs.slice(-12);
+    const tiles = shown.map((o) => `<div class="out"><span class="v">${bn(o.value)}</span><span class="l">সাময়িক-${bn(o.reg)}</span></div>`).join('');
+    const more = outs.length > shown.length ? `<div class="out more"><span class="v">+${bn(outs.length - shown.length)}</span><span class="l">আগের আউটপুট</span></div>` : '';
+    let state; let cls;
+    if (m.halted && m.error) { state = `✗ থেমে গেছে: ${esc(m.error)}`; cls = 'fail'; }
+    else if (m.halted) { state = '✓ সফল · প্রোগ্রাম শেষ হয়েছে'; cls = 'ok'; }
+    else if (isPlaying()) { state = 'চলছে…'; cls = 'run'; }
+    else if (m.steps) { state = 'থেমে আছে · এক ধাপ বা চালান চাপুন'; cls = 'run'; }
+    else { state = 'চালান চাপলে ফলাফল এখানে দেখাবে'; cls = 'idle'; }
+    const none = !outs.length
+      ? `<p class="none">${m.halted ? 'কোনো আউটপুট নেই। কোনো মান দেখাতে প্রোগ্রামে <code>প্রদর্শন সাময়িক-১</code> লিখুন।' : 'এখনো কোনো আউটপুট নেই'}</p>`
+      : '';
+    return `<div class="result ${cls}${big ? ' big' : ''}"><div class="rh"><b>ফলাফল</b><span>${state}</span></div>${none}${outs.length ? `<div class="outs">${more}${tiles}</div>` : ''}</div>`;
+  }
+
   /* ------------------------------------------------------------ app: cpu */
   defineApp('cpu', {
     title: 'প্রসেসর', icon: 'cpu', hint: 'নির্দেশিকা-১৬ ধাপে ধাপে চলুন',
@@ -407,16 +430,18 @@
           body.innerHTML = `<div class="empty"><b>কোনো প্রোগ্রাম চলছে না</b>সম্পাদকে একটি প্রোগ্রাম খুলে <b style="display:inline">চালান</b> চাপুন।</div>`;
           return;
         }
-        body.innerHTML = `<div class="now" data-now></div><div class="regs" data-regs></div>
-          <div class="chips"><span class="chip" data-fz>শূন্য</span><span class="chip" data-fo>ওভারফ্লো</span><span class="chip verify" data-verify hidden></span></div>
-          <p class="stat" data-stat></p>
+        body.innerHTML = `<div data-result></div>
           <div class="controls">
             <button class="btn primary" type="button" data-play>${svg('play')}চালান</button>
             <button class="btn" type="button" data-step>${svg('step')}এক ধাপ</button>
             <button class="btn" type="button" data-end>${svg('end')}শেষ পর্যন্ত</button>
             <button class="btn ghost" type="button" data-reset>${svg('reset')}শুরু থেকে</button>
             <label>গতি <input type="range" min="0" max="4" step="1" value="${speedIdx}" data-speed aria-label="গতি"></label>
-          </div>`;
+          </div>
+          <div class="now" data-now></div><div class="regs" data-regs></div>
+          <div class="chips"><span class="chip" data-fz>শূন্য</span><span class="chip" data-fo>ওভারফ্লো</span><span class="chip verify" data-verify hidden></span></div>
+          <p class="stat" data-stat></p>
+`;
         $('[data-play]', body).addEventListener('click', () => (isPlaying() ? stop() : play()));
         $('[data-step]', body).addEventListener('click', () => { stop(); if (machine.halted) restart(); else stepOnce(); });
         $('[data-end]', body).addEventListener('click', toEnd);
@@ -427,6 +452,7 @@
       function draw(s) {
         if (!machine || !$('[data-now]', body)) return;
         const m = machine;
+        $('[data-result]', body).innerHTML = resultHtml(true);
         const last = s || null;
         const shownAt = m.halted && last ? last.at : m.pc;
         const w = m.read(shownAt); const op = (w >> 12) & 15; const r = (w >> 8) & 15; const v = w & 255;
@@ -462,6 +488,23 @@
       });
       frame();
     },
+  });
+
+  /* the editor shows the answer right under the code */
+  listeners.add((ev) => {
+    const w = apps.editor.win; if (!w) return;
+    const bar = $('[data-ebar]', w); if (!bar) return;
+    if (!['load', 'step', 'halt', 'state', 'print', 'file'].includes(ev.type)) return;
+    if (ev.type === 'halt' && machine) {
+      const outs = machine.outputs;
+      if (machine.error) toast(`থেমে গেছে: ${machine.error}`, 'err');
+      else toast(outs.length ? `ফলাফল: ${outs.slice(-6).map((o) => bn(o.value)).join(', ')}` : 'প্রোগ্রাম শেষ · কোনো আউটপুট নেই');
+    }
+    const mine = machine && program && program.name === current;
+    if (!mine || (!machine.steps && !machine.halted)) { bar.hidden = true; bar.classList.remove('stale'); return; }
+    bar.hidden = false;
+    if (ev.type !== 'state' || !bar.innerHTML) { bar.innerHTML = resultHtml(false); bar.classList.remove('stale'); }
+    else bar.innerHTML = resultHtml(false);
   });
 
   /* editor follows the running line */

@@ -252,3 +252,29 @@ select.btn{padding-right:.4rem}
   #topbar .pill,#topbar .hide-s{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* result: the one clear answer */
+.result{border:1px solid var(--edge);border-top:4px solid var(--green);border-radius:var(--radius-s);background:var(--win);padding:.65rem .85rem .8rem;margin-bottom:.9rem}
+.result.fail{border-top-color:var(--red)}.result.idle,.result.run{border-top-color:var(--ink-3)}
+.result .rh{display:flex;align-items:baseline;gap:.7rem;flex-wrap:wrap}
+.result .rh b{font-family:var(--font-serif,inherit);font-size:1rem;font-weight:600}
+.result .rh span{font-size:.8rem;color:var(--ink-2)}
+.result.ok .rh span{color:var(--green)}.result.fail .rh span{color:var(--red)}
+.result .outs{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.55rem}
+.result .out{display:flex;flex-direction:column;min-width:4.5rem;padding:.35rem .7rem .4rem;border-radius:var(--radius-s);background:var(--win-2);border:1px solid var(--edge)}
+.result .out .v{font-size:2rem;line-height:1.15;font-weight:600;color:var(--green);font-variant-numeric:tabular-nums}
+.result .out:last-child{border-color:var(--green)}
+.result .out.more .v{color:var(--ink-3);font-size:1.4rem}
+.result .out .l{font-size:.7rem;color:var(--ink-2);font-family:var(--font-mono)}
+.result .none{margin:.45rem 0 0;font-size:.85rem;color:var(--ink-2)}
+.result .none code{font-family:var(--font-mono);background:var(--win-2);padding:0 .3em;border-radius:3px}
+.result.big .out .v{font-size:2.6rem}
+.ebar{flex:none;border-top:1px solid var(--edge);background:var(--win-2);padding:.5rem .7rem;max-height:40%;overflow:auto;transition:opacity .2s}
+.ebar .result{margin:0;background:transparent;border:0;border-left:4px solid var(--green);border-radius:0;padding:.1rem 0 .1rem .7rem}
+.ebar .result.fail{border-left-color:var(--red)}.ebar .result.idle,.ebar .result.run{border-left-color:var(--ink-3)}
+.ebar .result .outs{margin-top:.3rem}
+.ebar .result .out{flex-direction:row;align-items:baseline;gap:.45rem;padding:.15rem .55rem;min-width:0}
+.ebar .result .out .v{font-size:1.5rem}
+.ebar.stale{opacity:.5}
+.ebar.stale .rh span::after{content:' · কোড বদলেছে, আবার চালান'}
+.cpu .result + .controls,.cpu [data-result] + .controls{margin:0 0 .9rem;padding:0 0 .9rem;border-top:0;border-bottom:1px solid var(--edge)}
