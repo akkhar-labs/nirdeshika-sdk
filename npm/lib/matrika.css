@@ -278,3 +278,6 @@ select.btn{padding-right:.4rem}
 .ebar.stale{opacity:.5}
 .ebar.stale .rh span::after{content:' · কোড বদলেছে, আবার চালান'}
 .cpu .result + .controls,.cpu [data-result] + .controls{margin:0 0 .9rem;padding:0 0 .9rem;border-top:0;border-bottom:1px solid var(--edge)}
+@keyframes rflash{0%{box-shadow:0 0 0 0 var(--green-soft)}30%{box-shadow:0 0 0 6px var(--green-soft)}100%{box-shadow:0 0 0 0 transparent}}
+.result.flash{animation:rflash 1.1s ease-out}
+@media (prefers-reduced-motion:reduce){.result.flash{animation:none}}

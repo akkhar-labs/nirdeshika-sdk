@@ -490,6 +490,14 @@
     },
   });
 
+  /* when a program ends, the processor window with the result always comes to the front */
+  listeners.add((ev) => {
+    if (ev.type !== 'halt' || !machine) return;
+    const w = open('cpu');
+    const card = $('.result', w);
+    if (card) { card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash'); }
+  });
+
   /* the editor shows the answer right under the code */
   listeners.add((ev) => {
     const w = apps.editor.win; if (!w) return;
