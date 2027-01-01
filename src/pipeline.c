@@ -12,13 +12,22 @@
 #elif defined(__APPLE__)
 #define OPEN_CMD "open \"%s\""
 #else
-#define OPEN_CMD "xdg-open \"%s\""
+#define OPEN_CMD "xdg-open \"%s\" > /dev/null 2>&1"
 #endif
 
 static const char *SIMULATION_OUTPUT = "সিমুলেটর_ফলাফল.txt";
 
 static bool file_exists(const char *path) {
     return access(path, F_OK) == 0;
+}
+
+/* No desktop (SSH, containers, CI) means there is no editor to open. */
+static bool can_open_files(void) {
+#if defined(_WIN32) || defined(__APPLE__)
+    return true;
+#else
+    return getenv("DISPLAY") != NULL || getenv("WAYLAND_DISPLAY") != NULL;
+#endif
 }
 
 static void replace_extension(const char *input, char *output, size_t output_size) {
@@ -50,11 +59,15 @@ static void replace_extension(const char *input, char *output, size_t output_siz
     }
 }
 
-bool run_pipeline(const char *input_file, const char *sdk_root) {
+bool run_pipeline(const char *input_file) {
     if (!file_exists(input_file)) {
         printf("[ERROR] Input file not found: %s\n", input_file);
         return false;
     }
+
+    /* Use the full path: Boyon redirects relative "examples/..." inputs to another folder. */
+    char full_input[PATH_MAX];
+    if (realpath(input_file, full_input) != NULL) input_file = full_input;
 
     printf("[INFO] Assembling program...\n");
 
@@ -97,19 +110,25 @@ bool run_pipeline(const char *input_file, const char *sdk_root) {
 
     printf("[INFO] Simulation complete.\n");
 
+    /* Shimu writes its report next to the .ব file. */
     char output_path[PATH_MAX];
-    snprintf(output_path, sizeof(output_path), "%s/%s", sdk_root, SIMULATION_OUTPUT);
+    const char *slash = strrchr(assembled_file, '/');
+    int dir_len = slash ? (int)(slash - assembled_file) + 1 : 0;
+    snprintf(output_path, sizeof(output_path), "%.*s%s", dir_len, assembled_file, SIMULATION_OUTPUT);
 
-    if (file_exists(output_path)) {
-        printf("[INFO] Opening output file...\n");
+    if (!file_exists(output_path)) {
+        printf("[ERROR] Simulation output not found: %s\n", output_path);
+        return false;
+    }
 
-        char open_cmd[PATH_MAX + 32];
+    printf("\nResult saved in: %s\n", output_path);
+
+    if (can_open_files()) {
+        char open_cmd[PATH_MAX + 64];
         n = snprintf(open_cmd, sizeof(open_cmd), OPEN_CMD, output_path);
-        if (n >= 0 && n < (int)sizeof(open_cmd)) {
-            system(open_cmd);
+        if (n >= 0 && n < (int)sizeof(open_cmd) && system(open_cmd) != 0) {
+            printf("[INFO] Could not open it automatically. Open the file yourself to see the result.\n");
         }
-
-        printf("\nResult saved in: %s\n", output_path);
     }
 
     return true;

@@ -10,3 +10,6 @@ cmake_install.cmake
 Makefile
 compile_commands.json
 nirdeshika-sdk_1.0.0_amd64/
+*.ব
+সিমুলেটর_ফলাফল.txt
+ডিবাগ_লগ.txt

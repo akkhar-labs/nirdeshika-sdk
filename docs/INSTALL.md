@@ -23,41 +23,38 @@ sudo apt-get update
 sudo apt-get install nirdeshika-sdk
 ```
 
-This installs the `nirdeshika` binary to `/usr/bin/nirdeshika` and makes it available system-wide.
+This installs `nirdeshika`, `boyon` and `shimu` to `/usr/bin/` and makes them available system-wide.
 
 ### Verify installation
 
 ```bash
 nirdeshika --version
-# Output: nirdeshika-sdk version 1.0.0
+# Output: nirdeshika-sdk version 1.0.1
 ```
 
 ---
 
 ## From .deb package (manual)
 
-A pre-built `.deb` package is provided for 64-bit Linux systems.
+A pre-built `.deb` package is provided for 64-bit Intel/AMD (amd64) Debian and Ubuntu systems. On ARM, build from source.
 
 ```bash
-sudo dpkg -i nirdeshika-sdk_1.0.0_amd64.deb
+wget https://akkhar-labs.github.io/apt-repo/pool/main/nirdeshika-sdk_1.0.1_amd64.deb
+sudo dpkg -i nirdeshika-sdk_1.0.1_amd64.deb
 ```
 
-This installs the `nirdeshika` binary to `/usr/bin/nirdeshika` and makes it available system-wide.
+This installs `nirdeshika`, `boyon` and `shimu` to `/usr/bin/` and makes them available system-wide.
 
 ### Verify installation
 
 ```bash
 nirdeshika --version
-# Output: nirdeshika-sdk version 1.0.0
+# Output: nirdeshika-sdk version 1.0.1
 ```
 
 ### Dependencies
 
-The package depends on `libc6`. On most Debian-based distributions this is already satisfied. If you encounter missing dependency errors, run:
-
-```bash
-sudo apt-get install -f
-```
+None. The package includes `nirdeshika`, `boyon` and `shimu`.
 
 ---
 
@@ -66,8 +63,15 @@ sudo apt-get install -f
 ### Prerequisites
 
 - **CMake** 3.10 or later
-- **C compiler** — GCC, Clang, or MSVC (C11 support required)
+- **C compiler** — GCC or Clang (C11 support required)
 - **make**
+- **git**
+
+On Ubuntu, Debian or WSL:
+
+```bash
+sudo apt install git cmake build-essential
+```
 
 ### Build steps
 
@@ -77,10 +81,11 @@ git clone https://github.com/Akkhar-Labs/nirdeshika-sdk.git
 cd nirdeshika-sdk
 
 # Configure and build
-mkdir build
+mkdir -p build
 cd build
 cmake ..
 make
+cd ..
 ```
 
 The binary is produced at `build/nirdeshika`.
@@ -89,7 +94,7 @@ The binary is produced at `build/nirdeshika`.
 
 ```bash
 ./build/nirdeshika --version
-./build/nirdeshika --compute ../path/to/program.বয়ন
+./build/nirdeshika --compute examples/যোগ.বয়ন
 ```
 
 ---
@@ -100,11 +105,11 @@ Nirdeshika-SDK includes three auto-install mechanisms:
 
 ### 1. Self-installation
 
-On first run, `nirdeshika` automatically copies itself to `~/.local/bin/nirdeshika` and adds `~/.local/bin` to your PATH (via `~/.bashrc` or `~/.profile`). Subsequent runs use the globally installed copy.
+On first run, `nirdeshika` automatically copies itself to `~/.local/bin/nirdeshika` and adds `~/.local/bin` to your PATH (via `~/.bashrc`, `~/.zshrc` or `~/.profile`). Subsequent runs use the globally installed copy.
 
 ### 2. Boyon auto-install
 
-When `nirdeshika --compute` is run and Boyon is not found on the system, the SDK looks for a sibling directory named `Boyon/` (cloned from `https://github.com/Akkhar-Labs/Boyon`). If found, it:
+When `nirdeshika --compute` is run and Boyon is not found on the system, the SDK uses a sibling `Boyon/` directory if there is one. Otherwise it downloads `https://github.com/Akkhar-Labs/Boyon` to `~/.local/share/nirdeshika/` (needs `git`). Then it:
 
 1. Runs `make` inside the Boyon directory
 2. Copies the built `boyon` binary to `~/.local/bin/`
@@ -112,31 +117,30 @@ When `nirdeshika --compute` is run and Boyon is not found on the system, the SDK
 
 ### 3. Shimu auto-install
 
-Same as Boyon — when Shimu is not found, the SDK looks for a sibling directory named `Shimu/` (cloned from `https://github.com/Akkhar-Labs/Shimu`), builds it, and installs the binary to `~/.local/bin/`.
+Same as Boyon — when Shimu is not found, the SDK uses a sibling `Shimu/` directory or downloads `https://github.com/Akkhar-Labs/Shimu`, builds it, and installs the binary to `~/.local/bin/`.
 
 ### Manual install of dependencies
 
-If the sibling repos are not present, the SDK prints instructions to clone and build them manually:
+If the automatic install fails (for example, with no internet), install them manually:
 
 ```bash
 # Boyon
 git clone https://github.com/Akkhar-Labs/Boyon.git
-cd Boyon
-make
-cp boyon ~/.local/bin/
+make -C Boyon
+mkdir -p ~/.local/bin
+cp Boyon/bin/boyon ~/.local/bin/
 
 # Shimu
 git clone https://github.com/Akkhar-Labs/Shimu.git
-cd Shimu
-make
-cp shimu ~/.local/bin/
+make -C Shimu
+cp Shimu/bin/shimu ~/.local/bin/
 ```
 
 ---
 
 ## PATH setup
 
-The SDK automatically adds `~/.local/bin` to your PATH by appending the following line to `~/.bashrc` or `~/.profile`:
+The SDK automatically adds `~/.local/bin` to your PATH by appending the following line to `~/.bashrc`, `~/.zshrc` or `~/.profile`:
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
@@ -171,10 +175,10 @@ command -v nirdeshika
 
 ### Windows
 
-- Not natively supported in v1.0.0.
+- Not natively supported.
 - Use **WSL (Windows Subsystem for Linux)** with Ubuntu or another Debian-based distribution.
 - Inside WSL, follow the Linux instructions (APT repository, `.deb` package, or build from source).
-- The `xdg-open` call works inside WSL if a Windows browser is set as the default.
+- If the result does not open by itself, open `সিমুলেটর_ফলাফল.txt` next to your program.
 
 ### macOS
 

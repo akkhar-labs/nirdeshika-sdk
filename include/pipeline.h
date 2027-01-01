@@ -3,6 +3,6 @@
 
 #include <stdbool.h>
 
-bool run_pipeline(const char *input_file, const char *sdk_root);
+bool run_pipeline(const char *input_file);
 
 #endif

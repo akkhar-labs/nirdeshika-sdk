@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include <stdbool.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <libgen.h>
@@ -8,7 +10,23 @@
 #include "installer.h"
 #include "pipeline.h"
 
-#define VERSION "1.0.0"
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
+
+#define VERSION "1.0.1"
+
+/* Full path of this program, also when it was started by name through PATH. */
+static bool get_exe_path(const char *argv0, char *out) {
+#if defined(__linux__)
+    if (realpath("/proc/self/exe", out) != NULL) return true;
+#elif defined(__APPLE__)
+    char raw[PATH_MAX];
+    uint32_t size = sizeof(raw);
+    if (_NSGetExecutablePath(raw, &size) == 0 && realpath(raw, out) != NULL) return true;
+#endif
+    return realpath(argv0, out) != NULL;
+}
 
 static void print_usage(const char *program) {
     printf("Usage: %s [--compute] <file.বয়ন>\n", program);
@@ -31,7 +49,7 @@ static void print_usage(const char *program) {
 
 static void resolve_sdk_root(const char *argv0, char *root, size_t root_size) {
     char resolved[PATH_MAX];
-    if (realpath(argv0, resolved) == NULL) {
+    if (!get_exe_path(argv0, resolved)) {
         strncpy(root, ".", root_size);
         return;
     }
@@ -72,18 +90,11 @@ static bool ensure_tools(const char *sdk_root) {
         printf("[INFO] Boyon found.\n");
     } else {
         printf("[INFO] Boyon not found. Attempting auto-install...\n");
-        if (try_install_boyon(sdk_root)) {
-            if (is_boyon_installed()) {
-                printf("[INFO] Boyon installed successfully.\n");
-            } else {
-                printf("[INFO] Boyon built but not yet in PATH.\n");
-                printf("[ERROR] Please restart your shell or run: source ~/.bashrc\n");
-                return false;
-            }
-        } else {
+        if (!try_install_boyon(sdk_root) || !is_boyon_installed()) {
             printf("[ERROR] Boyon could not be installed.\n");
             return false;
         }
+        printf("[INFO] Boyon installed successfully.\n");
     }
 
     printf("[INFO] Checking Shimu simulator...\n");
@@ -91,26 +102,22 @@ static bool ensure_tools(const char *sdk_root) {
         printf("[INFO] Shimu found.\n");
     } else {
         printf("[INFO] Shimu not found. Attempting auto-install...\n");
-        if (try_install_shimu(sdk_root)) {
-            if (is_shimu_installed()) {
-                printf("[INFO] Shimu installed successfully.\n");
-            } else {
-                printf("[INFO] Shimu built but not yet in PATH.\n");
-                printf("[ERROR] Please restart your shell or run: source ~/.bashrc\n");
-                return false;
-            }
-        } else {
+        if (!try_install_shimu(sdk_root) || !is_shimu_installed()) {
             printf("[ERROR] Shimu could not be installed.\n");
             return false;
         }
+        printf("[INFO] Shimu installed successfully.\n");
     }
 
     return true;
 }
 
 int main(int argc, char *argv[]) {
+    setvbuf(stdout, NULL, _IOLBF, 0);
+    prepare_path();
+
     char exe_path[PATH_MAX];
-    if (realpath(argv[0], exe_path) != NULL) {
+    if (get_exe_path(argv[0], exe_path)) {
         try_install_self(exe_path);
     }
 
@@ -160,7 +167,7 @@ int main(int argc, char *argv[]) {
     }
 
     printf("[INFO] Running pipeline on: %s\n", input_file);
-    if (run_pipeline(input_file, sdk_root)) {
+    if (run_pipeline(input_file)) {
         printf("[INFO] Pipeline completed successfully.\n");
         return 0;
     } else {

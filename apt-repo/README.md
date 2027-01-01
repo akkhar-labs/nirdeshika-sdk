@@ -1,35 +1,11 @@
-# Nirdeshika-SDK APT Repository
+# APT repository
 
-This repository hosts the **Nirdeshika-SDK** package for Debian/Ubuntu systems (amd64).
-
-## Adding the Repository
+The live APT repository is at [Akkhar-Labs/apt-repo](https://github.com/Akkhar-Labs/apt-repo). To install from it:
 
 ```bash
-# Add the repository to your sources list
-echo "deb [trusted=yes] file:///path/to/apt-repo stable main" | sudo tee /etc/apt/sources.list.d/nirdeshika-sdk.list
-```
-
-> Replace `/path/to/apt-repo` with the absolute path to this directory.
-> Remove `[trusted=yes]` and set up GPG signing for production use.
-
-## Installing Nirdeshika-SDK
-
-```bash
+echo "deb [trusted=yes] https://akkhar-labs.github.io/apt-repo/ stable main" | sudo tee /etc/apt/sources.list.d/nirdeshika.list
 sudo apt-get update
 sudo apt-get install nirdeshika-sdk
 ```
 
-## Removing the Repository
-
-```bash
-sudo rm /etc/apt/sources.list.d/nirdeshika-sdk.list
-sudo apt-get update
-```
-
-## Package Details
-
-- **Package:** nirdeshika-sdk
-- **Version:** 1.0.0
-- **Architecture:** amd64
-- **Section:** devel
-- **Maintainer:** Rahat Hasan <rahathasan5773@gmail.com>
+The index files in this folder are an old 1.0.0 snapshot and are not used. To build a new package, run `sh build-deb.sh` with `Boyon/` and `Shimu/` next to this repo.
